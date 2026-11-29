@@ -155,7 +155,8 @@ Tipos de `--tipo`: `accidente`, `obras`, `retencion`, `restriccion`, `obstaculo`
 `meteorologia`, `otro`.
 
 Filtros temporales y de texto: `--desde 30m|2h|1d|ISO`, `--activas` y `--texto`. `--fuente`
-acepta `dgt` (defecto), `sct`, `gv` o `todas`; cada incidencia lleva su `source_key`.
+acepta `dgt` (defecto), `sct`, `gv` o `todas`; cada incidencia lleva su `source_key`. Con
+`--incluir-v16` se deduplican los registros normales y V16/GRU del mismo punto.
 
 ```json
 {
@@ -210,7 +211,8 @@ dgt cargadores --provincia Pontevedra --all
 ```
 
 `--abierto-ahora` interpreta el horario textual del feed; si no se puede interpretar, el cargador
-queda fuera salvo que pases `--incluir-sin-horario`.
+queda fuera salvo que pases `--incluir-sin-horario`. La respuesta incluye `matched` (coincidencias
+antes de `--limit`) y `total` (tamaño del fichero completo).
 
 ### ZBE y `puedo-entrar`
 
@@ -307,6 +309,7 @@ dgt cerca --cerca "41.65,-0.88" --radio 2 --tipo obras --sin-cargadores
 ```
 
 Devuelve incidencias, cámaras, radares y cargadores con `distance_km`, ordenados por distancia.
+`counts` son los totales dentro del radio; `returned` es lo que se muestra tras aplicar `--limit`.
 
 ## Agentes y MCP
 

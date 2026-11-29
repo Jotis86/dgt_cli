@@ -25,3 +25,30 @@ def test_camino_swaps_inverted_coordinates_and_parses_km():
     assert item["stage"].startswith("28.")
     assert item["province"] == "LUGO"
     assert len(ubicaciones.filter_sections(items, tramo="sarria")) == 1
+
+
+def test_camino_km_without_parentheses():
+    page = """<payload xmlns="http://datex2.eu/schema/3/d2Payload">
+      <predefinedLocationReference id="NORTE" xsi:type="loc:PredefinedItinerary"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+        <predefinedLocation id="AS-17_010+800">
+          <location>
+            <externalReferencing>
+              <externalLocationCode>NORTE_20.- OVIEDO-AVILÉS_-</externalLocationCode>
+            </externalReferencing>
+            <pointAlongLinearElement>
+              <administrativeAreaOfPoint><values><value>ASTURIAS</value></values></administrativeAreaOfPoint>
+              <linearElement><roadName><values><value>AS-17</value></values></roadName></linearElement>
+            </pointAlongLinearElement>
+            <tpegPointLocation><point><pointCoordinates>
+              <latitude>43.48789</latitude><longitude>-5.8451705</longitude>
+            </pointCoordinates></point></tpegPointLocation>
+          </location>
+        </predefinedLocation>
+      </predefinedLocationReference>
+    </payload>"""
+    items = ubicaciones.parse_camino(parse_xml(page, source="test"))
+    assert len(items) == 1
+    assert items[0]["km"] == 10.8
+    assert items[0]["road"] == "AS-17"
+    assert items[0]["province"] == "ASTURIAS"

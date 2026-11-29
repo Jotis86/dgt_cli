@@ -367,6 +367,8 @@ def incidencias_cmd(
             active_only=activas,
             text=texto,
         )
+        if incluir_v16:
+            selected = incidencias.dedupe(selected)
         if maximum:
             selected = selected[:maximum]
         payload: dict[str, Any] = {
@@ -733,7 +735,7 @@ def cargadores_cmd(
 
     def operation() -> dict[str, Any]:
         items, source = cargadores.fetch(state.fetcher)
-        selected = cargadores.filter_items(
+        matched = cargadores.filter_items(
             items,
             cerca=cerca,
             provincia=provincia,
@@ -744,11 +746,13 @@ def cargadores_cmd(
             open_now=abierto,
             include_unknown_hours=sin_horario,
             radius_km=radio,
-            limit=None if all_items else clamp_limit(limit, default=20),
+            limit=None,
         )
+        selected = matched if all_items else matched[: clamp_limit(limit, default=20)]
         return {
             "chargers": selected,
             "count": len(selected),
+            "matched": len(matched),
             "total": len(items),
             "filters": {
                 "cerca": cerca,

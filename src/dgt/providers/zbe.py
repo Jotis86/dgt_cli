@@ -415,6 +415,12 @@ def _warnings(zone: dict[str, Any]) -> list[str]:
         )
     if not holidays.LOCAL.get(holidays.city_key(zone.get("city_slug")) or "", set()):
         warnings.append("festivos: solo se validan los nacionales")
+    if rules and not curated and not any(
+        rule.get("allowed_labels") or rule.get("banned_labels") for rule in rules
+    ):
+        warnings.append(
+            "la zona no publica condiciones de etiqueta; no se puede decidir"
+        )
     return warnings
 
 

@@ -78,7 +78,7 @@ def parse_camino(root: Any) -> list[dict[str, Any]]:
                 bits = external.split("_", 2)
                 if len(bits) >= 2:
                     stage = bits[1].strip()
-            marker = re.search(r"\((\d+)\+(\d+)\)", identifier)
+            marker = re.search(r"(\d+)\+(\d+)", identifier)
             if marker:
                 km = round(int(marker.group(1)) + int(marker.group(2)) / 1000, 3)
             description = " ".join(values(first_descendant(location, "locationDescription")))

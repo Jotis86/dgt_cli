@@ -104,3 +104,15 @@ def test_zone_labels_are_parsed():
     zones = zbe.parse(parse_xml(fixture("zbe_barcelona.xml"), source="test"))
     assert zones[0]["rules"][0]["label_inference"] == "heuristic"
     assert zones[0]["polygons"]
+
+
+def test_zone_without_label_conditions_warns():
+    zone = {
+        "name": "Anillo 1",
+        "rules": [{"schedule": [], "allowed_labels": [], "banned_labels": []}],
+        "unknown_conditions": False,
+        "city_slug": "Alicante",
+    }
+    verdict = zbe.evaluate_zone(zone, "B", MONDAY)
+    assert verdict["can_enter"] is None
+    assert any("no publica condiciones de etiqueta" in warning for warning in verdict["warnings"])

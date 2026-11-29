@@ -172,6 +172,7 @@ def test_cargadores(tmp_path):
     assert result.exit_code == 0, result.stderr
     payload = json.loads(result.stdout)
     assert payload["count"] == 1
+    assert payload["matched"] == 1
     assert payload["chargers"][0]["max_power_kw"] == 350.0
 
 

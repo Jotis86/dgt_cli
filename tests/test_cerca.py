@@ -32,6 +32,7 @@ def test_build_near_ap9(tmp_path):
     assert payload["counts"]["incidents"] >= 1
     assert payload["counts"]["cameras"] >= 1
     assert payload["counts"]["radars"] >= 1
+    assert payload["returned"] == payload["counts"]
     assert all(item["distance_km"] <= 3 for item in payload["incidents"])
 
 
@@ -41,3 +42,26 @@ def test_build_empty_area(tmp_path):
         fetcher, lat=28.0, lon=-15.0, radius_km=1, include_chargers=False, limit=10
     )
     assert payload["counts"] == {"incidents": 0, "cameras": 0, "radars": 0, "chargers": 0}
+
+
+def test_totals_are_before_the_limit(monkeypatch):
+    from dgt.providers import camaras, incidencias, radares
+
+    incidents = [
+        {
+            "id": "1", "kind": "normal", "road": "AP-9", "km": 10,
+            "province": "Pontevedra", "latitude": 42.5, "longitude": -8.5,
+        },
+        {
+            "id": "2", "kind": "normal", "road": "AP-9", "km": 11,
+            "province": "Pontevedra", "latitude": 42.51, "longitude": -8.51,
+        },
+    ]
+    monkeypatch.setattr(incidencias, "fetch", lambda fetcher: (incidents, {"name": "x"}))
+    monkeypatch.setattr(camaras, "fetch", lambda fetcher: ([], {"name": "x"}))
+    monkeypatch.setattr(radares, "fetch", lambda fetcher: ([], {"name": "x"}))
+    payload = cerca.build(
+        object(), lat=42.5, lon=-8.5, radius_km=3, include_chargers=False, limit=1
+    )
+    assert payload["returned"]["incidents"] == 1
+    assert payload["counts"]["incidents"] == 2

@@ -116,3 +116,18 @@ def test_fetch_labeled_plate_uses_success_block(tmp_path):
     payload = etiqueta.fetch(fetcher, "9999ZZZ")
     assert payload["label"] == "B"
     assert payload["label_name"].startswith("B")
+
+
+def test_fetch_many_includes_labeled_plate(tmp_path):
+    handler = etiqueta_handler(
+        {
+            "9999ZZZ": fixture("etiqueta_b_label.html"),
+            "B1234AB": fixture("etiqueta_none.html"),
+        }
+    )
+    fetcher = make_fetcher(tmp_path, handler)
+    payload = etiqueta.fetch_many(fetcher, ["9999ZZZ", "B1234AB"])
+    by_plate = {item["plate"]: item for item in payload["results"]}
+    assert by_plate["9999ZZZ"]["label"] == "B"
+    assert by_plate["B1234AB"]["label"] is None
+    assert payload["found_count"] == 2

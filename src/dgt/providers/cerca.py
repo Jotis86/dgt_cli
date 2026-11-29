@@ -79,6 +79,12 @@ def build(
             limit=None,
         )
 
+    totals = {
+        "incidents": len(incidents),
+        "cameras": len(cameras),
+        "radars": len(radars),
+        "chargers": len(chargers),
+    }
     if limit is not None:
         incidents = incidents[:limit]
         cameras = cameras[:limit]
@@ -92,7 +98,8 @@ def build(
         "cameras": cameras,
         "radars": radars,
         "chargers": chargers,
-        "counts": {
+        "counts": totals,
+        "returned": {
             "incidents": len(incidents),
             "cameras": len(cameras),
             "radars": len(radars),
