@@ -30,8 +30,13 @@ _ALERT = re.compile(
 )
 _TAG = re.compile(r"<[^>]+>")
 _LABEL = re.compile(
-    r"\b(?:etiqueta|distintivo)\s*(?:ambiental\s*)?:?\s*(?P<label>0|eco|cero|[cb])\b",
+    r"\b(?:etiqueta|distintivo)\s*(?:ambiental\s*)?:?\s*"
+    r"(?P<label>0|cero|eco|b|c)\b",
     re.IGNORECASE,
+)
+_IMAGE_LABEL = re.compile(r"distintivo_(?P<label>0|cero|eco|b|c)(?:_|\.)", re.IGNORECASE)
+_RESULT_START = re.compile(
+    r'<script>\$\("#matricula"\)\.val\("[^"]*"\);?</script>', re.IGNORECASE
 )
 _SPACES = re.compile(r"\s+")
 
@@ -41,35 +46,80 @@ def _clean(fragment: str) -> str:
     return _SPACES.sub(" ", plain).strip(" \t\r\n:;-")
 
 
+def _normalize_label(value: str) -> str:
+    label = value.upper()
+    return "0" if label == "CERO" else label
+
+
+def _result_fragment(page: str) -> str:
+    """Aísla el bloque que hay entre el formulario y su script de cierre.
+
+    Así no confundimos la respuesta con el texto estático de la FAQ, que también menciona
+    "Etiqueta B" y "Etiqueta C".
+    """
+    start = _RESULT_START.search(page)
+    if start is None:
+        return page
+    tail = page[start.end() :]
+    end = re.search(r'<script type="text/javascript">', tail, re.IGNORECASE)
+    return tail[: end.start()] if end is not None else tail
+
+
+def _label_from_text(fragment: str) -> str | None:
+    match = _LABEL.search(fragment)
+    return _normalize_label(match.group("label")) if match is not None else None
+
+
+def _label_from_image(fragment: str) -> str | None:
+    match = _IMAGE_LABEL.search(fragment)
+    return _normalize_label(match.group("label")) if match is not None else None
+
+
 def parse_page(page: str, *, plate: str, url: str) -> dict[str, Any]:
-    match = _ALERT.search(page)
-    if not match:
-        raise ApiChangedError(
-            "la sede de la DGT no devolvió el bloque de resultado esperado",
-            extra={"source": "etiqueta", "url": url},
-        )
-    kind = match.group("kind").casefold()
-    message = _clean(match.group("body"))
-    if kind == "danger" or "no se ha encontrado" in message.casefold():
-        raise NotFoundError(
-            "la DGT no encuentra esa matrícula; puede ser muy reciente o no existir",
-            extra={"source": "etiqueta", "plate": plate},
-        )
-    if any(
-        phrase in message.casefold()
-        for phrase in ("sin distintivo", "no tiene derecho", "no cumple los requisitos")
-    ):
-        label: str | None = None
-    else:
-        found = _LABEL.search(message)
-        if not found:
-            raise ApiChangedError(
-                "la sede devolvió un aviso que no contiene una etiqueta reconocible",
-                extra={"source": "etiqueta", "plate": plate, "message": message[:200]},
+    fragment = _result_fragment(page)
+    match = _ALERT.search(fragment)
+    if match is not None:
+        kind = match.group("kind").casefold()
+        message = _clean(match.group("body"))
+        if kind == "danger" or "no se ha encontrado" in message.casefold():
+            raise NotFoundError(
+                "la DGT no encuentra esa matrícula; puede ser muy reciente o no existir",
+                extra={"source": "etiqueta", "plate": plate},
             )
-        label = found.group("label").upper()
-        if label == "CERO":
-            label = "0"
+        if any(
+            phrase in message.casefold()
+            for phrase in ("sin distintivo", "no tiene derecho", "no cumple los requisitos")
+        ):
+            label: str | None = None
+        else:
+            label = _label_from_text(message) or _label_from_image(fragment)
+            if label is None:
+                raise ApiChangedError(
+                    "la sede devolvió un aviso que no contiene una etiqueta reconocible",
+                    extra={"source": "etiqueta", "plate": plate, "message": message[:200]},
+                )
+        return _payload(plate, label, message, url)
+
+    # Cuando el vehículo sí tiene etiqueta la sede usa un bloque border-success, no un aviso.
+    success = re.search(
+        r'<div class="[^"]*border-success[^"]*".*?(?=<script|$)',
+        fragment,
+        re.IGNORECASE | re.DOTALL,
+    )
+    block = success.group(0) if success is not None else fragment
+    message = _clean(block)
+    label = _label_from_text(message) or _label_from_image(block)
+    if label is not None and (
+        success is not None or "cumple con los requisitos" in message.casefold()
+    ):
+        return _payload(plate, label, message, url)
+    raise ApiChangedError(
+        "la sede de la DGT no devolvió el bloque de resultado esperado",
+        extra={"source": "etiqueta", "url": url, "plate": plate},
+    )
+
+
+def _payload(plate: str, label: str | None, message: str, url: str) -> dict[str, Any]:
     return {
         "plate": plate,
         "found": True,

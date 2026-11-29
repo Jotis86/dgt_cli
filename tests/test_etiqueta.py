@@ -71,3 +71,48 @@ def test_csv_output(tmp_path):
     text = etiqueta.to_csv(payload)
     assert text.splitlines()[0] == "matricula,etiqueta,etiqueta_nombre,encontrada,error"
     assert "B1234AB,B" in text
+
+
+def test_parse_real_success_block_with_label_b():
+    payload = etiqueta.parse_page(
+        fixture("etiqueta_b_label.html"), plate="9999ZZZ", url="https://example.test"
+    )
+    assert payload["found"] is True
+    assert payload["label"] == "B"
+    assert "9999ZZZ" in payload["message"]
+
+
+def test_parse_success_label_from_image_when_text_is_changed():
+    page = fixture("etiqueta_b_label.html").replace("Distintivo Ambiental B", "Distintivo Ambiental")
+    payload = etiqueta.parse_page(page, plate="9999ZZZ", url="https://example.test")
+    assert payload["label"] == "B"
+
+
+def test_parse_success_labels_variants():
+    template = fixture("etiqueta_b_label.html")
+    cases = {
+        "0": ("Distintivo Ambiental B", "Distintivo Ambiental 0", "distintivo_B_sin_fondo.svg", "distintivo_0_sin_fondo.svg"),
+        "ECO": ("Distintivo Ambiental B", "Distintivo Ambiental ECO", "distintivo_B_sin_fondo.svg", "distintivo_ECO_sin_fondo.svg"),
+        "C": ("Distintivo Ambiental B", "Distintivo Ambiental C", "distintivo_B_sin_fondo.svg", "distintivo_C_sin_fondo.svg"),
+    }
+    for expected, (old_text, new_text, old_image, new_image) in cases.items():
+        page = template.replace(old_text, new_text).replace(old_image, new_image)
+        payload = etiqueta.parse_page(page, plate="9999ZZZ", url="https://example.test")
+        assert payload["label"] == expected
+
+
+def test_label_search_ignores_static_faq_text():
+    page = (
+        "<p>Etiqueta B, Amarilla y Etiqueta C, Verde son distintivos.</p>"
+        + fixture("etiqueta_b_label.html")
+    )
+    payload = etiqueta.parse_page(page, plate="9999ZZZ", url="https://example.test")
+    assert payload["label"] == "B"
+
+
+def test_fetch_labeled_plate_uses_success_block(tmp_path):
+    handler = etiqueta_handler({"9999ZZZ": fixture("etiqueta_b_label.html")})
+    fetcher = make_fetcher(tmp_path, handler)
+    payload = etiqueta.fetch(fetcher, "9999ZZZ")
+    assert payload["label"] == "B"
+    assert payload["label_name"].startswith("B")

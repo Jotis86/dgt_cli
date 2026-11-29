@@ -58,6 +58,10 @@ def test_etiqueta_live(fetcher):
     assert payload["found"] is True
     assert payload["label"] in (None, "0", "ECO", "C", "B")
 
+    labeled = etiqueta.fetch(fetcher, "9999ZZZ")
+    assert labeled["found"] is True
+    assert labeled["label"] in ("0", "ECO", "C", "B")
+
 
 def test_zbe_index_live(fetcher):
     from dgt.providers import zbe
