@@ -273,8 +273,11 @@ def _zone_confidence(zone: dict[str, Any], curated: dict[str, Any]) -> tuple[str
     if not rules:
         return "baja", "la zona no publica condiciones de etiqueta"
     if all(rule.get("label_inference") == "heuristic" for rule in rules):
-        if all(rule.get("banned_labels") == ["none"] for rule in rules):
+        banned = [set(rule.get("banned_labels") or []) for rule in rules]
+        if all(item == {"none"} for item in banned):
             return "media", "heurística negate con 'sin distintivo'"
+        if any("none" in item and item != {"none"} for item in banned):
+            return "media", "heurística de etiquetas limpias como excepción"
         return "baja", "heurística ambigua sobre negate"
     return "media", "regla DATEX directa"
 

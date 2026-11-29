@@ -102,6 +102,7 @@ Opciones globales:
 - `--format json|table|text`: salida para máquinas (defecto) o para leer a mano.
 - `--fields vía,km`: columnas de la tabla.
 - `--no-color`: sin color en las tablas.
+- `--page N`: página de la tabla (empieza en 1).
 
 Sin argumentos, `dgt` muestra un panel con la versión, la cache y ejemplos:
 
@@ -110,7 +111,9 @@ dgt
 ```
 
 `dgt doctor` comprueba Python, si `dgt` está en el PATH, la cache, la versión y el commit. Con
-`--check` valida también las fuentes (y con `--full` incluye los 84 MB de cargadores).
+`--check` valida también las fuentes (y con `--full` incluye los 84 MB de cargadores). Con
+`--audit` revisa el porcentaje de campos nulos de cada fuente: es la red de seguridad contra
+cambios de esquema.
 
 ### Etiqueta ambiental
 
@@ -261,7 +264,8 @@ excepción) y marca esas reglas con `label_inference: "heuristic"` y un aviso en
 Además hay **fichas curadas** para Madrid, Barcelona, Valencia, Bilbao y Sevilla Cartuja, con
 `confidence`, `note`, `reviewed_at` y URL oficial. Zaragoza no publica ZBE en el NAP: el comando
 lo dice en vez de inventar una regla. Los horarios `L`/`F` se evalúan con un calendario de
-festivos nacionales y locales; si una ciudad no tiene festivos locales cargados, se avisa.
+festivos nacionales, autonómicos y locales; cada zona expone `holiday_coverage` y
+`confidence_reason`. Metodología completa: [`docs/zbe.md`](docs/zbe.md).
 
 ### Viaje y vigilancia
 
@@ -281,8 +285,9 @@ POST JSON. `--once` es para cron.
 
 - TTL: incidencias/paneles/V16 60 s; cámaras 10 min; radares/motos/camino/ZBE 24 h; etiqueta 24 h;
   cargadores 7 días.
-- El índice de cargadores se guarda aparte en gzip; el XML original se conserva porque se parsea
-  en streaming. `dgt cache clear --source cargadores` lo borra.
+- Los cuerpos grandes de las fuentes se guardan comprimidos con gzip; el XML de cargadores se
+  conserva sin comprimir porque se parsea en streaming. El índice derivado de cargadores va aparte
+  en gzip. `dgt cache clear --source cargadores` lo borra.
 - Gzip automático: incidencias baja de 3,4 MB a ~114 KB.
 - Escritura atómica y lock para que dos comandos no se pisen.
 - `dgt cache info` y `dgt cache clear [--source]`.

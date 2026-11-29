@@ -73,6 +73,8 @@ def _result_error(item: dict[str, Any]) -> str:
 
 
 def _source_status(item: dict[str, Any]) -> str:
+    if "ok" not in item:
+        return "sin comprobar"
     if item.get("ok") is True:
         return "ok"
     if item.get("ok") is False:

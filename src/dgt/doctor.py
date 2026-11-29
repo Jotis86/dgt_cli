@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from . import audit as audit_module
 from . import package_version, sources
 from .errors import DgtError
 
@@ -41,7 +42,9 @@ def _writable(directory: Path) -> tuple[bool, str]:
     return True, str(directory)
 
 
-def run(state: Any, *, check: bool = False, full: bool = False) -> dict[str, Any]:
+def run(
+    state: Any, *, check: bool = False, full: bool = False, audit: bool = False
+) -> dict[str, Any]:
     executable = shutil.which("dgt")
     writable, cache_detail = _writable(state.cache.root)
     checks = [
@@ -107,6 +110,18 @@ def run(state: Any, *, check: bool = False, full: bool = False) -> dict[str, Any
             }
         )
 
+    audit_payload = None
+    if audit:
+        audit_payload = audit_module.run(state.fetcher, include_chargers=full)
+        checks.append(
+            {
+                "name": "auditoría de campos",
+                "ok": audit_payload["ok"],
+                "detail": f"{sum(1 for item in audit_payload['sources'] if item['ok'])}"
+                f"/{audit_payload['count']} fuentes completas",
+            }
+        )
+
     return {
         "ok": all(bool(check["ok"]) for check in checks),
         "version": package_version() or "dev",
@@ -115,4 +130,5 @@ def run(state: Any, *, check: bool = False, full: bool = False) -> dict[str, Any
         "cache_dir": str(state.cache.root),
         "checks": checks,
         "sources": source_results,
+        "audit": audit_payload,
     }

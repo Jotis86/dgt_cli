@@ -48,6 +48,7 @@ código de salida estable.
 | `dgt cerca --lat 40.41 --lon -3.70 --radio 2` | incidencias, cámaras, radares y cargadores alrededor de un punto |
 | `dgt viaje --ruta AP-9,A-52` | `summary` y `roads{}` con incidencias, obras, V16, grúas, radares, cámaras y paneles |
 | `dgt doctor` | comprueba instalación, cache y fuentes |
+| `dgt doctor --audit` | audita campos nulos en las fuentes reales |
 | `dgt sources --check` | estado de las fuentes |
 | `dgt cache info` / `dgt cache clear` | cache local |
 | `dgt mcp` | servidor MCP por stdio para agentes |
@@ -56,7 +57,9 @@ Tipos de incidencia: `accidente`, `obras`, `retencion`, `restriccion`, `obstacul
 `meteorologia`, `otro`.
 
 `--etiqueta 0|ECO|C|B|sin` permite usar `puedo-entrar` sin matrícula. `--zona` y `--lat/--lon`
-afinan la ZBE. `--format table` y `--fields` son para leer a mano; por defecto usa JSON.
+afinan la ZBE. `--format table`, `--fields` y `--page` son para leer a mano; por defecto usa JSON.
+La respuesta incluye `confidence` (`alta`/`media`/`baja`) y `confidence_reason`; si es `baja`,
+no la presentes como una certeza.
 
 ## Códigos de salida
 

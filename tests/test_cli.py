@@ -331,7 +331,7 @@ def test_puedo_entrar_errors(tmp_path):
 
 
 def test_sources_check(tmp_path, monkeypatch):
-    from dgt.cli import sources as cli_sources
+    from dgt import sources as cli_sources
 
     monkeypatch.setattr(
         cli_sources,
@@ -384,3 +384,34 @@ def test_mcp_without_sdk(tmp_path):
     result = invoke(tmp_path, "mcp")
     assert result.exit_code == 2
     assert "MCP" in result.stderr
+
+
+def test_doctor_audit(tmp_path):
+    result = invoke(tmp_path, "doctor", "--audit")
+    assert result.exit_code == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["audit"]["count"] >= 6
+    assert payload["audit"]["ok"] is True
+
+
+def test_table_page_option(tmp_path):
+    result = invoke(
+        tmp_path, "--page", "2", "--format", "table", "incidencias", "--limit", "2"
+    )
+    # Con --limit 2 no hay segunda página; el renderizador la fija a la 1.
+    assert result.exit_code == 0, result.stderr
+    assert "incidencias" in result.stdout
+
+
+def test_cargadores_progress_wiring(tmp_path, monkeypatch):
+    from dgt.providers import cargadores as provider
+
+    def fake(fetcher, progress=None):
+        if progress is not None:
+            progress(1024 * 1024)
+        return provider.parse_from_bytes(fixture("cargadores.xml").encode()), {"name": "fake"}
+
+    monkeypatch.setattr(provider, "fetch", fake)
+    result = invoke(tmp_path, "cargadores", "--cerca", "Vigo", "--limit", "1")
+    assert result.exit_code == 0, result.stderr
+    assert "cargadores:" in result.stderr

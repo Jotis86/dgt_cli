@@ -35,8 +35,10 @@ def test_parse_not_found_raises():
 
 
 def test_parse_unexpected_page_raises_api_changed():
-    with pytest.raises(ApiChangedError):
+    with pytest.raises(ApiChangedError) as info:
         etiqueta.parse_page("<html><body>captcha</body></html>", plate="1", url="x")
+    assert "snippet" in info.value.extra
+    assert "captcha" in info.value.extra["snippet"]
 
 
 def test_fetch_uses_cache(tmp_path):

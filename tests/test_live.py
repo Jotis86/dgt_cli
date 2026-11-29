@@ -26,29 +26,41 @@ def test_incidencias_live(fetcher):
     items, source = incidencias.fetch(fetcher)
     assert items
     assert source["url"].startswith(config.NAP_BASE_URL)
-    for item in items[:10]:
+    for item in items:
         assert {"id", "kind", "category", "road", "province", "is_active"} <= set(item)
+        assert item["road"] and item["province"]
+        assert item["km"] is not None
+        assert item["latitude"] is not None and item["longitude"] is not None
 
 
 def test_camaras_live(fetcher):
     items, _ = camaras.fetch(fetcher)
     assert len(items) > 100
     assert items[0]["image_url"].startswith("http")
-    assert {"id", "road", "image_url"} <= set(items[0])
+    assert all(
+        item["road"] and item["province"] and item["km"] is not None
+        and item["latitude"] is not None and item["longitude"] is not None
+        and item["image_url"]
+        for item in items
+    )
 
 
 def test_paneles_live(fetcher):
     items, _ = paneles.fetch(fetcher)
     assert items
     assert any(panel.get("messages") for panel in items)
-    assert {"id", "messages", "road"} <= set(items[0])
+    assert all(item["messages"] and item["road"] and item["province"] for item in items)
 
 
 def test_radares_live(fetcher):
     items, _ = radares.fetch(fetcher)
     assert len(items) > 100
     assert {item["kind"] for item in items} >= {"cinemometro", "velocidad_media"}
-    assert {"id", "road", "km", "kind"} <= set(items[0])
+    assert all(
+        item["road"] and item["province"] and item["km"] is not None
+        and item["latitude"] is not None and item["longitude"] is not None
+        for item in items
+    )
 
 
 def test_etiqueta_live(fetcher):
@@ -76,7 +88,26 @@ def test_motos_and_camino_live(fetcher):
 
     motos, _ = ubicaciones.fetch_motos(fetcher)
     assert len(motos) > 50
-    assert {"id", "road", "province"} <= set(motos[0])
+    assert all(m["road"] and m["province"] and m["km"] is not None for m in motos)
     camino, _ = ubicaciones.fetch_camino(fetcher)
     assert len(camino) > 100
-    assert {"id", "stage", "province"} <= set(camino[0])
+    with_road = sum(1 for c in camino if c["road"] and c["province"])
+    assert with_road / len(camino) >= 0.9
+
+
+def test_sct_and_gv_contract(fetcher):
+    from dgt.providers import incidencias
+
+    for key in ("sct", "gv"):
+        items, _ = incidencias.fetch_source(fetcher, key)
+        assert items
+        assert all(i["road"] and i["province"] and i["km"] is not None for i in items[:20])
+
+
+def test_zbe_curated_cities_live(fetcher):
+    from dgt.providers import zbe
+
+    for city in ("Madrid", "Barcelona", "Valencia", "Bilbao", "SevillaCartuja"):
+        slug, zones, _ = zbe.fetch_city(fetcher, city)
+        assert zones, city
+        assert all(zone.get("confidence") for zone in zones), city

@@ -34,3 +34,15 @@ def test_cache_clear_all(tmp_path):
     cache.put_derived("b", {"b": 1}, {"url": "https://b"})
     assert cache.clear() >= 2
     assert cache.entries() == []
+
+
+def test_large_bodies_are_compressed(tmp_path):
+    cache = Cache(tmp_path / "cache")
+    key = cache.key("big", "https://example.test/big")
+    body = b"x" * 300_000
+    cache.put(key, body, {"url": "https://example.test/big"})
+    entry = cache.get(key, 60)
+    assert entry is not None
+    assert entry.body == body
+    assert entry.meta["compressed"] is True
+    assert cache.body_path(key).stat().st_size < len(body)

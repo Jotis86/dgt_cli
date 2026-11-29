@@ -97,8 +97,9 @@ class Cache:
         if not fresh and not allow_stale:
             return None
         try:
-            body = body_path.read_bytes()
-        except OSError:
+            stored = body_path.read_bytes()
+            body = gzip.decompress(stored) if meta.get("compressed") else stored
+        except (OSError, EOFError):
             return None
         return CacheEntry(body=body, meta=meta, age_seconds=age, fresh=fresh)
 
@@ -106,9 +107,13 @@ class Cache:
         body_path, meta_path = self._paths(key)
         entry_meta = dict(meta)
         entry_meta.setdefault("fetched_ts", time.time())
-        entry_meta["size"] = len(body)
+        compressed = len(body) > 256 * 1024
+        stored = gzip.compress(body, compresslevel=6) if compressed else body
+        entry_meta["compressed"] = compressed
+        entry_meta["original_size"] = len(body)
+        entry_meta["size"] = len(stored)
         with self._locked():
-            self._atomic_write(body_path, body)
+            self._atomic_write(body_path, stored)
             self._atomic_write(
                 meta_path, json.dumps(entry_meta, ensure_ascii=False).encode("utf-8")
             )

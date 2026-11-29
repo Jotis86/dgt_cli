@@ -134,6 +134,20 @@ def test_confidence_for_uncurated_rules():
     assert confidence == "media"
     assert "sin distintivo" in reason
 
+    clean = {
+        "name": "Z",
+        "rules": [
+            {
+                "allowed_labels": ["0", "ECO"],
+                "banned_labels": ["C", "B", "none"],
+                "label_inference": "heuristic",
+            }
+        ],
+    }
+    confidence, reason = zbe._zone_confidence(clean, {})
+    assert confidence == "media"
+    assert "etiquetas limpias" in reason
+
     empty = {"name": "Z", "rules": [{"allowed_labels": [], "banned_labels": []}]}
     confidence, reason = zbe._zone_confidence(empty, {})
     assert confidence == "baja"
