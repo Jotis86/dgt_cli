@@ -5,9 +5,10 @@ from typing import Annotated, Any
 
 import typer
 
-from ..normalize import clamp_limit
-from ..providers import cargadores, radares, ubicaciones
-from ..runtime import check, emit, progress, state_of
+from ..errors import UsageError
+from ..normalize import clamp_limit, normalize_road
+from ..providers import cargadores, limites, radares, ubicaciones
+from ..runtime import check, emit, fail, progress, state_of
 
 PageOption = Annotated[int, typer.Option("--page", help="Página de la tabla (empieza en 1).")]
 
@@ -28,7 +29,7 @@ def register(app: typer.Typer) -> None:
             str | None, typer.Option("--tipo", help="cinemometro (fijo) o velocidad-media (CVM).")
         ] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -61,7 +62,7 @@ def register(app: typer.Typer) -> None:
         provincia: Annotated[str | None, typer.Option("--provincia")] = None,
         carretera: Annotated[str | None, typer.Option("--carretera")] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -96,7 +97,7 @@ def register(app: typer.Typer) -> None:
         provincia: Annotated[str | None, typer.Option("--provincia")] = None,
         carretera: Annotated[str | None, typer.Option("--carretera")] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -121,6 +122,63 @@ def register(app: typer.Typer) -> None:
             }
 
         emit(operation, state, output_format, fields)
+
+    @app.command("limites")
+    def limites_cmd(
+        ctx: typer.Context,
+        carretera: Annotated[str | None, typer.Option("--carretera")] = None,
+        sentido: Annotated[
+            str | None,
+            typer.Option(
+                "--sentido",
+                help="increasing, decreasing, both o unknown.",
+            ),
+        ] = None,
+        incluir_eliminados: Annotated[
+            bool,
+            typer.Option(
+                "--incluir-eliminados",
+                help="Incluye registros Remove del fichero TN-ITS.",
+            ),
+        ] = False,
+        output_format: Annotated[
+            str | None, typer.Option("--format", help="json (defecto), table o text.")
+        ] = None,
+        fields: Annotated[
+            str | None, typer.Option("--fields", help="Columnas para --format table.")
+        ] = None,
+        page: PageOption = 1,
+    ) -> None:
+        """Límites de velocidad por tramo y sentido (TN-ITS)."""
+        state = state_of(ctx)
+        state.page = page
+        if (output_format or state.output_format) == "geojson":
+            fail(UsageError("--format geojson no está disponible para límites: el TN-ITS no trae coordenadas WGS84"))
+
+        def operation() -> dict[str, Any]:
+            items, source = limites.fetch(state.fetcher)
+            selected = limites.filter_items(
+                items,
+                carretera=carretera,
+                sentido=sentido,
+                include_removed=incluir_eliminados,
+            )
+            payload: dict[str, Any] = {
+                "segments": selected,
+                "count": len(selected),
+                "filters": {
+                    "carretera": carretera,
+                    "sentido": sentido,
+                    "incluir_eliminados": incluir_eliminados,
+                },
+                "source": source,
+            }
+            if carretera:
+                payload["road"] = normalize_road(carretera)
+            return payload
+
+        emit(operation, state, output_format, fields)
+
 
     @app.command("cargadores")
     def cargadores_cmd(
@@ -157,7 +215,7 @@ def register(app: typer.Typer) -> None:
             bool, typer.Option("--all", help="Devuelve todos los resultados (puede ser grande).")
         ] = False,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")

@@ -185,6 +185,18 @@ COLUMNS: dict[str, Spec] = {
             ("distance_km", "distancia km", "distance_km"),
         ],
     ),
+    "segments": (
+        "límites",
+        "segments",
+        [
+            ("road", "vía", "road"),
+            ("direction", "sentido", "direction"),
+            ("from_m", "desde m", "from_m"),
+            ("to_m", "hasta m", "to_m"),
+            ("limit_kmh", "km/h", "limit_kmh"),
+            ("action", "acción", "action"),
+        ],
+    ),
     "zones": (
         "zonas",
         "zones",
@@ -498,7 +510,11 @@ def render_payload(
         return render_table(payload, fields, color=color, page=page)
     if fmt == "text":
         return render_text(payload, color=color)
-    raise UsageError("--format debe ser json, table o text")
+    if fmt == "geojson":
+        from . import geojson
+
+        return geojson.render(payload)
+    raise UsageError("--format debe ser json, table, text o geojson")
 
 
 def terminal_width() -> int:

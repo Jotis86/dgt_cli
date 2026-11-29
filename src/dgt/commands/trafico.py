@@ -71,7 +71,7 @@ def register(app: typer.Typer) -> None:
             int | None, typer.Option("--limit", help="Máximo de incidencias a devolver.")
         ] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -138,7 +138,7 @@ def register(app: typer.Typer) -> None:
         provincia: Annotated[str | None, typer.Option("--provincia")] = None,
         carretera: Annotated[str | None, typer.Option("--carretera")] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -170,7 +170,7 @@ def register(app: typer.Typer) -> None:
         provincia: Annotated[str | None, typer.Option("--provincia")] = None,
         carretera: Annotated[str | None, typer.Option("--carretera")] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -209,7 +209,7 @@ def register(app: typer.Typer) -> None:
             bool, typer.Option("--overwrite", help="Sobrescribe imágenes ya descargadas.")
         ] = False,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -277,7 +277,7 @@ def register(app: typer.Typer) -> None:
         provincia: Annotated[str | None, typer.Option("--provincia")] = None,
         limit: Annotated[int | None, typer.Option("--limit")] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")

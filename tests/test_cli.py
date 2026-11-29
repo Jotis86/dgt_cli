@@ -23,6 +23,7 @@ ZBE_BARCELONA = ZBE_INDEX + "Barcelona.xml"
 SCT = "https://nap.dgt.es/datex2/sct/SituationPublication/all/content.xml"
 GV = "https://nap.dgt.es/datex2/dt-gv/SituationPublication/all/content.xml"
 MOTOS = "https://nap.dgt.es/datex2/dgt/PredefinedLocationsPublication/tramosriesgomotos/content.xml"
+LIMITES = "https://nap.dgt.es/tnits/limitesVelocidad.xml"
 CAMINO = "https://nap.dgt.es/datex2/dgt/PredefinedLocationsPublication/caminoSantiago/puntosInterseccionRiesgo/content.xml"
 
 runner = CliRunner()
@@ -55,6 +56,7 @@ def handler(request: httpx.Request) -> httpx.Response:
         GV: fixture("incidencias.xml"),
         MOTOS: fixture("motos.xml"),
         CAMINO: fixture("camino.xml"),
+        LIMITES: fixture("limites.xml"),
     }
     return static_handler(mapping)(request)
 
@@ -415,3 +417,23 @@ def test_cargadores_progress_wiring(tmp_path, monkeypatch):
     result = invoke(tmp_path, "cargadores", "--cerca", "Vigo", "--limit", "1")
     assert result.exit_code == 0, result.stderr
     assert "cargadores:" in result.stderr
+
+
+def test_limites(tmp_path):
+    result = invoke(tmp_path, "limites", "--carretera", "A-1")
+    payload = json.loads(result.stdout)
+    assert payload["count"] == 2
+    assert payload["road"] == "A-1"
+    result = invoke(tmp_path, "limites", "--carretera", "A-1", "--incluir-eliminados")
+    assert json.loads(result.stdout)["count"] == 3
+
+
+def test_geojson_format(tmp_path):
+    result = invoke(
+        tmp_path, "cerca", "--lat", "42.5", "--lon", "-8.5", "--radio", "5",
+        "--sin-cargadores", "--format", "geojson",
+    )
+    assert result.exit_code == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["type"] == "FeatureCollection"
+    assert "features" in payload

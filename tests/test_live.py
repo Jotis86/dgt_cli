@@ -111,3 +111,11 @@ def test_zbe_curated_cities_live(fetcher):
         slug, zones, _ = zbe.fetch_city(fetcher, city)
         assert zones, city
         assert all(zone.get("confidence") for zone in zones), city
+
+
+def test_limites_live(fetcher):
+    from dgt.providers import limites
+
+    items, _ = limites.fetch(fetcher)
+    assert len(items) > 100
+    assert all(item["road"] and item["limit_kmh"] is not None for item in items)

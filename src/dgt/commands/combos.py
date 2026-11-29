@@ -21,7 +21,7 @@ def register(app: typer.Typer) -> None:
             typer.Option("--ruta", help="Carreteras separadas por comas. Repetible."),
         ],
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -50,7 +50,7 @@ def register(app: typer.Typer) -> None:
             bool, typer.Option("--sin-cargadores", help="No consulta el fichero de cargadores.")
         ] = False,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")

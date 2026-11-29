@@ -38,6 +38,7 @@ código de salida estable.
 | `dgt camaras --carretera <v> --download <dir>` | Guarda las imágenes |
 | `dgt paneles --carretera <v>` | `panels[]` con `messages[].text` y pictogramas |
 | `dgt radares --carretera <v> --tipo cinemometro\|velocidad-media` | `radars[]` |
+| `dgt limites --carretera <v>` | `segments[]` con límite km/h y sentido |
 | `dgt tramos-motos --provincia <p>` | `sections[]` |
 | `dgt camino --tramo <texto>` | `crossings[]` |
 | `dgt cargadores --cerca <lugar\|lat,lon> --potencia <kW> --conector <tipo> --abierto-ahora` | `chargers[]` |
@@ -57,7 +58,7 @@ Tipos de incidencia: `accidente`, `obras`, `retencion`, `restriccion`, `obstacul
 `meteorologia`, `otro`.
 
 `--etiqueta 0|ECO|C|B|sin` permite usar `puedo-entrar` sin matrícula. `--zona` y `--lat/--lon`
-afinan la ZBE. `--format table`, `--fields` y `--page` son para leer a mano; por defecto usa JSON.
+afinan la ZBE. `--format table`, `--fields` y `--page` son para leer a mano; `--format geojson` genera un mapa. Por defecto usa JSON.
 La respuesta incluye `confidence` (`alta`/`media`/`baja`) y `confidence_reason`; si es `baja`,
 no la presentes como una certeza.
 

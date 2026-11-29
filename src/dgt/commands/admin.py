@@ -25,7 +25,7 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
             bool, typer.Option("--audit", help="Audita campos nulos en las fuentes reales.")
         ] = False,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -52,7 +52,7 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
             bool, typer.Option("--full", help="Incluye también el fichero grande de cargadores.")
         ] = False,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")

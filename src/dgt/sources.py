@@ -81,6 +81,14 @@ SOURCES: dict[str, Source] = {
         "xml",
         "Cruces peligrosos del Camino de Santiago",
     ),
+    "limites": Source(
+        "limites",
+        "Límites de velocidad (TN-ITS)",
+        config.nap("/tnits/limitesVelocidad.xml"),
+        config.TTL_STATIC,
+        "xml",
+        "Velocidad máxima publicada por tramo y sentido",
+    ),
     "cargadores": Source(
         "cargadores",
         "Puntos de recarga para vehículos eléctricos",

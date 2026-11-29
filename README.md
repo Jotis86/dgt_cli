@@ -23,6 +23,7 @@ Todo sale de fuentes abiertas: la Sede Electrónica de la DGT y el Punto de Acce
 | `dgt camaras --carretera A-52` | Cámaras con el enlace a la imagen actual |
 | `dgt paneles --carretera AP-9` | Lo que dicen ahora los paneles luminosos |
 | `dgt radares --carretera A-52` | Radares fijos y tramos de velocidad media |
+| `dgt limites --carretera A-1` | Límites de velocidad por tramo y sentido |
 | `dgt tramos-motos --provincia lugo` | Tramos de alto riesgo para motoristas |
 | `dgt camino --tramo sarria` | Cruces peligrosos del Camino de Santiago |
 | `dgt cargadores --cerca Vigo --potencia 50` | Puntos de recarga para coches eléctricos |
@@ -99,7 +100,7 @@ Opciones globales:
 - `--refresh`: ignora la cache y vuelve a descargar.
 - `--offline`: no hace red; usa la cache aunque esté caducada.
 - `--timeout SEGUNDOS`.
-- `--format json|table|text`: salida para máquinas (defecto) o para leer a mano.
+- `--format json|table|text|geojson`: salida para máquinas, tablas, texto o mapas.
 - `--fields vía,km`: columnas de la tabla.
 - `--no-color`: sin color en las tablas.
 - `--page N`: página de la tabla (empieza en 1).
@@ -197,8 +198,21 @@ id con su ubicación y devuelven `messages[]` con `text`, `pictograms` y `last_s
 ### Radares, motos y Camino
 
 - `dgt radares` distingue `cinemometro` (cabina fija) de `velocidad_media` (tramo CVM).
+- `dgt limites` consulta los límites de velocidad publicados en TN-ITS (no DATEX).
 - `dgt tramos-motos` devuelve los 97 tramos de riesgo para motoristas.
 - `dgt camino` busca por etapa, cruce, carretera o provincia.
+
+### Límites de velocidad
+
+```bash
+dgt limites --carretera A-1
+dgt limites --carretera A-1 --sentido increasing --format table
+dgt limites --carretera A-1 --incluir-eliminados
+```
+
+El NAP publica un fichero TN-ITS con acciones `Add`, `Modify` y `Remove`. Por defecto se excluyen
+los `Remove`; usa `--incluir-eliminados` para verlos. Las posiciones son metros desde el origen de
+la vía y el fichero no trae provincia ni coordenadas WGS84.
 
 ### Cargadores
 
@@ -266,6 +280,20 @@ Además hay **fichas curadas** para Madrid, Barcelona, Valencia, Bilbao y Sevill
 lo dice en vez de inventar una regla. Los horarios `L`/`F` se evalúan con un calendario de
 festivos nacionales, autonómicos y locales; cada zona expone `holiday_coverage` y
 `confidence_reason`. Metodología completa: [`docs/zbe.md`](docs/zbe.md).
+
+### Mapas GeoJSON
+
+Cualquier consulta con coordenadas puede salir como `FeatureCollection`:
+
+```bash
+dgt cerca --lat 43.36 --lon -8.40 --radio 5 --format geojson > vigo.geojson
+dgt viaje --ruta AP-9,A-52 --format geojson > ruta.geojson
+dgt incidencias --carretera AP-9 --format geojson > ap9.geojson
+dgt zbe madrid --geometry --format geojson > zbe-madrid.geojson
+```
+
+Se abre en geojson.io, QGIS o Mapbox. Las incidencias, cámaras, radares, paneles y cargadores son
+puntos; las zonas ZBE son polígonos si usas `--geometry`.
 
 ### Viaje y vigilancia
 
@@ -340,7 +368,7 @@ Detalles y configuración de clientes: [`docs/mcp.md`](docs/mcp.md).
 
 Herramientas: `dgt_etiqueta`, `dgt_incidencias`, `dgt_v16`, `dgt_asistencia`, `dgt_camaras`,
 `dgt_paneles`, `dgt_radares`, `dgt_tramos_motos`, `dgt_camino`, `dgt_zbe`, `dgt_puedo_entrar`,
-`dgt_cargadores`, `dgt_viaje`. Todas son de solo lectura.
+`dgt_cargadores`, `dgt_limites`, `dgt_cerca`, `dgt_viaje`. Todas son de solo lectura.
 
 Ejemplo para Claude Desktop:
 

@@ -59,7 +59,7 @@ def _root(
     ] = None,
     output_format: Annotated[
         str | None,
-        typer.Option("--format", help="json (defecto), table o text."),
+        typer.Option("--format", help="json (defecto), table, text o geojson."),
     ] = None,
     fields: Annotated[
         str | None,
@@ -78,8 +78,8 @@ def _root(
         typer.Option("--version", callback=_print_version, is_eager=True, help="Muestra la versión."),
     ] = False,
 ) -> None:
-    if output_format is not None and output_format not in ("json", "table", "text"):
-        fail(UsageError("--format debe ser json, table o text"))
+    if output_format is not None and output_format not in ("json", "table", "text", "geojson"):
+        fail(UsageError("--format debe ser json, table, text o geojson"))
     directory = (cache_dir or config.default_cache_dir()).expanduser()
     state = State(
         cache=Cache(directory),

@@ -68,7 +68,7 @@ def register(app: typer.Typer) -> None:
             bool, typer.Option("--geometry", help="Incluye los polígonos completos.")
         ] = False,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")
@@ -149,7 +149,7 @@ def register(app: typer.Typer) -> None:
             typer.Option("--at", help="Fecha/hora ISO para evaluar el horario (por defecto, ahora)."),
         ] = None,
         output_format: Annotated[
-            str | None, typer.Option("--format", help="json (defecto), table o text.")
+            str | None, typer.Option("--format", help="json (defecto), table, text o geojson.")
         ] = None,
         fields: Annotated[
             str | None, typer.Option("--fields", help="Columnas para --format table.")

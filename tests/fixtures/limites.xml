@@ -1,0 +1,71 @@
+<rst:ROSATTESafetyFeatureDataset xmlns:rst="https://spec.tn-its.eu/schemas/TNITS.xsd" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:net="urn:x-inspire:specification:gmlas:Network:3.2">
+  <gml:featureMember>
+    <rst:GenericSafetyFeature gml:id="1">
+      <rst:id><rst:SafetyFeatureId><rst:providerId>TEST</rst:providerId><rst:id>1</rst:id></rst:SafetyFeatureId></rst:id>
+      <rst:locationReference><rst:INSPIRELinearLocation><net:SimpleLinearReference>
+        <net:applicableDirection>Decreasing</net:applicableDirection>
+        <net:fromPosition uom="meter">90.31</net:fromPosition>
+        <net:toPosition uom="meter">91.861</net:toPosition>
+        <net:road>A-1</net:road>
+        <net:caracter>Tronco</net:caracter>
+      </net:SimpleLinearReference></rst:INSPIRELinearLocation></rst:locationReference>
+      <rst:updateInfo><rst:UpdateInfo><rst:type>Add</rst:type></rst:UpdateInfo></rst:updateInfo>
+      <rst:type>SpeedLimit</rst:type>
+      <rst:properties><rst:SafetyFeaturePropertyValue>
+        <rst:type>MaximumSpeedLimit</rst:type>
+        <rst:propertyValue><gml:measure uom="kmph">80</gml:measure></rst:propertyValue>
+      </rst:SafetyFeaturePropertyValue></rst:properties>
+    </rst:GenericSafetyFeature>
+  </gml:featureMember>
+  <gml:featureMember>
+    <rst:GenericSafetyFeature gml:id="2">
+      <rst:id><rst:SafetyFeatureId><rst:providerId>TEST</rst:providerId><rst:id>2</rst:id></rst:SafetyFeatureId></rst:id>
+      <rst:locationReference><rst:INSPIRELinearLocation><net:SimpleLinearReference>
+        <net:applicableDirection>Increasing</net:applicableDirection>
+        <net:fromPosition uom="meter">1000</net:fromPosition>
+        <net:toPosition uom="meter">1200</net:toPosition>
+        <net:road>A-1</net:road>
+      </net:SimpleLinearReference></rst:INSPIRELinearLocation></rst:locationReference>
+      <rst:updateInfo><rst:UpdateInfo><rst:type>Modify</rst:type></rst:UpdateInfo></rst:updateInfo>
+      <rst:type>SpeedLimit</rst:type>
+      <rst:properties><rst:SafetyFeaturePropertyValue>
+        <rst:type>MaximumSpeedLimit</rst:type>
+        <rst:propertyValue><gml:measure uom="kmph">100</gml:measure></rst:propertyValue>
+      </rst:SafetyFeaturePropertyValue></rst:properties>
+    </rst:GenericSafetyFeature>
+  </gml:featureMember>
+  <gml:featureMember>
+    <rst:GenericSafetyFeature gml:id="3">
+      <rst:id><rst:SafetyFeatureId><rst:providerId>TEST</rst:providerId><rst:id>3</rst:id></rst:SafetyFeatureId></rst:id>
+      <rst:locationReference><rst:INSPIRELinearLocation><net:SimpleLinearReference>
+        <net:applicableDirection>Decreasing</net:applicableDirection>
+        <net:fromPosition uom="meter">2000</net:fromPosition>
+        <net:toPosition uom="meter">2100</net:toPosition>
+        <net:road>A-1</net:road>
+      </net:SimpleLinearReference></rst:INSPIRELinearLocation></rst:locationReference>
+      <rst:updateInfo><rst:UpdateInfo><rst:type>Remove</rst:type></rst:UpdateInfo></rst:updateInfo>
+      <rst:type>SpeedLimit</rst:type>
+      <rst:properties><rst:SafetyFeaturePropertyValue>
+        <rst:type>MaximumSpeedLimit</rst:type>
+        <rst:propertyValue><gml:measure uom="kmph">50</gml:measure></rst:propertyValue>
+      </rst:SafetyFeaturePropertyValue></rst:properties>
+    </rst:GenericSafetyFeature>
+  </gml:featureMember>
+  <gml:featureMember>
+    <rst:GenericSafetyFeature gml:id="4">
+      <rst:id><rst:SafetyFeatureId><rst:providerId>TEST</rst:providerId><rst:id>4</rst:id></rst:SafetyFeatureId></rst:id>
+      <rst:locationReference><rst:INSPIRELinearLocation><net:SimpleLinearReference>
+        <net:applicableDirection>Decreasing</net:applicableDirection>
+        <net:fromPosition uom="meter">350</net:fromPosition>
+        <net:toPosition uom="meter">500</net:toPosition>
+        <net:road>AP-9</net:road>
+      </net:SimpleLinearReference></rst:INSPIRELinearLocation></rst:locationReference>
+      <rst:updateInfo><rst:UpdateInfo><rst:type>Add</rst:type></rst:UpdateInfo></rst:updateInfo>
+      <rst:type>SpeedLimit</rst:type>
+      <rst:properties><rst:SafetyFeaturePropertyValue>
+        <rst:type>MaximumSpeedLimit</rst:type>
+        <rst:propertyValue><gml:measure uom="kmph">60</gml:measure></rst:propertyValue>
+      </rst:SafetyFeaturePropertyValue></rst:properties>
+    </rst:GenericSafetyFeature>
+  </gml:featureMember>
+</rst:ROSATTESafetyFeatureDataset>

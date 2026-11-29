@@ -13,7 +13,16 @@ from .cache import Cache
 from .errors import DgtError
 from .http import Fetcher
 from .normalize import clamp_limit
-from .providers import camaras, cargadores, etiqueta, incidencias, paneles, radares, ubicaciones
+from .providers import (
+    camaras,
+    cargadores,
+    etiqueta,
+    incidencias,
+    limites,
+    paneles,
+    radares,
+    ubicaciones,
+)
 from .providers import cerca as cerca_provider
 from .providers import viaje as viaje_provider
 from .providers import zbe as zbe_provider
@@ -242,6 +251,26 @@ def _build() -> Any:
                 limit=clamp_limit(limit, default=10),
             )
             return {"chargers": selected, "count": len(selected), "source": source}
+
+        return _safe(run)
+
+    @server.tool()
+    def dgt_limites(
+        carretera: str | None = None,
+        sentido: str | None = None,
+        incluir_eliminados: bool = False,
+    ) -> dict[str, Any]:
+        """Límites de velocidad por tramo y sentido (TN-ITS)."""
+
+        def run() -> dict[str, Any]:
+            items, source = limites.fetch(_fetcher())
+            selected = limites.filter_items(
+                items,
+                carretera=carretera,
+                sentido=sentido,
+                include_removed=incluir_eliminados,
+            )
+            return {"segments": selected, "count": len(selected), "source": source}
 
         return _safe(run)
 

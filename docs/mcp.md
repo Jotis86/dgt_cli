@@ -37,6 +37,7 @@ Para otros clientes, el comando es `dgt mcp` y el transporte es stdio.
 | `dgt_zbe(ciudad)` | `dgt zbe` |
 | `dgt_puedo_entrar(ciudad, plate?, etiqueta?, zona?, lat?, lon?)` | `dgt puedo-entrar` |
 | `dgt_cargadores(cerca?, potencia?, conector?, limit?)` | `dgt cargadores` |
+| `dgt_limites(carretera?, sentido?, incluir_eliminados?)` | `dgt limites` |
 | `dgt_cerca(lat, lon, radio?, tipo?, limit?, incluir_cargadores?)` | `dgt cerca` |
 | `dgt_viaje(ruta)` | `dgt viaje` |
 
