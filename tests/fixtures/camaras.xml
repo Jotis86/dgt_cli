@@ -1,0 +1,34 @@
+<payload xmlns="http://levelC/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <device xsi:type="fse:ExtendedDevice" id="101">
+    <typeOfDevice>camera</typeOfDevice>
+    <lastUpdateOfDeviceInformation>2026-11-29T10:00:00+01:00</lastUpdateOfDeviceInformation>
+    <pointLocation>
+      <supplementaryPositionalDescription><roadInformation><roadName>AP-9</roadName><roadDestination>A CORUÑA</roadDestination></roadInformation></supplementaryPositionalDescription>
+      <tpegPointLocation>
+        <tpegDirection>unknown</tpegDirection>
+        <point xsi:type="loc:TpegNonJunctionPoint">
+          <pointCoordinates><latitude>42.5000</latitude><longitude>-8.5000</longitude></pointCoordinates>
+          <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint><kilometerPoint>12.3</kilometerPoint><province>Pontevedra</province></extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+        </point>
+        <_tpegSimplePointExtension><extendedTpegSimplePoint><tpegDirectionRoad>positive</tpegDirectionRoad></extendedTpegSimplePoint></_tpegSimplePointExtension>
+      </tpegPointLocation>
+    </pointLocation>
+    <deviceUrl>https://etraffic.dgt.es/camarasEtraffic/101.jpg</deviceUrl>
+  </device>
+  <device xsi:type="fse:ExtendedDevice" id="102">
+    <typeOfDevice>camera</typeOfDevice>
+    <lastUpdateOfDeviceInformation>2026-11-29T10:00:00+01:00</lastUpdateOfDeviceInformation>
+    <pointLocation>
+      <supplementaryPositionalDescription><roadInformation><roadName>A-52</roadName><roadDestination>VIGO</roadDestination></roadInformation></supplementaryPositionalDescription>
+      <tpegPointLocation>
+        <tpegDirection>unknown</tpegDirection>
+        <point xsi:type="loc:TpegNonJunctionPoint">
+          <pointCoordinates><latitude>42.2000</latitude><longitude>-7.8000</longitude></pointCoordinates>
+          <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint><kilometerPoint>19.92</kilometerPoint><province>Zamora</province></extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+        </point>
+        <_tpegSimplePointExtension><extendedTpegSimplePoint><tpegDirectionRoad>negative</tpegDirectionRoad></extendedTpegSimplePoint></_tpegSimplePointExtension>
+      </tpegPointLocation>
+    </pointLocation>
+    <deviceUrl>https://etraffic.dgt.es/camarasEtraffic/102.jpg</deviceUrl>
+  </device>
+</payload>

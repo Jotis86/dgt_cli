@@ -1,0 +1,31 @@
+<payload xmlns="http://levelC/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <device xsi:type="fse:ExtendedDevice" id="5001">
+    <typeOfDevice>vms</typeOfDevice>
+    <lastUpdateOfDeviceInformation>2026-11-29T10:00:00+01:00</lastUpdateOfDeviceInformation>
+    <pointLocation>
+      <supplementaryPositionalDescription><roadInformation><roadName>AP-9</roadName><roadDestination>A CORUÑA</roadDestination></roadInformation></supplementaryPositionalDescription>
+      <tpegPointLocation>
+        <tpegDirection>unknown</tpegDirection>
+        <point xsi:type="loc:TpegNonJunctionPoint">
+          <pointCoordinates><latitude>43.3132</latitude><longitude>-8.3799</longitude></pointCoordinates>
+          <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint><kilometerPoint>5.54</kilometerPoint><province>CORUÑA, A</province></extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+        </point>
+        <_tpegSimplePointExtension><extendedTpegSimplePoint><tpegDirectionRoad>negative</tpegDirectionRoad></extendedTpegSimplePoint></_tpegSimplePointExtension>
+      </tpegPointLocation>
+    </pointLocation>
+  </device>
+  <device xsi:type="fse:ExtendedDevice" id="5002">
+    <typeOfDevice>vms</typeOfDevice>
+    <lastUpdateOfDeviceInformation>2026-11-29T10:00:00+01:00</lastUpdateOfDeviceInformation>
+    <pointLocation>
+      <supplementaryPositionalDescription><roadInformation><roadName>A-52</roadName><roadDestination>BENAVENTE</roadDestination></roadInformation></supplementaryPositionalDescription>
+      <tpegPointLocation>
+        <tpegDirection>unknown</tpegDirection>
+        <point xsi:type="loc:TpegNonJunctionPoint">
+          <pointCoordinates><latitude>42.0000</latitude><longitude>-6.2000</longitude></pointCoordinates>
+          <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint><kilometerPoint>50.0</kilometerPoint><province>Zamora</province></extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+        </point>
+      </tpegPointLocation>
+    </pointLocation>
+  </device>
+</payload>

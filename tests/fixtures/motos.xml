@@ -1,0 +1,15 @@
+<payload xmlns="http://datex2.eu/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <predefinedLocationReference id="Pontevedra_AP-9_12000.0" xsi:type="loc:PredefinedLocation">
+    <location xsi:type="loc:SingleRoadLinearLocation">
+      <supplementaryPositionalDescription><lengthAffected>1500.0</lengthAffected></supplementaryPositionalDescription>
+      <tpegLinearLocation>
+        <tpegDirection>bothWays</tpegDirection>
+        <to xsi:type="loc:TpegJunction">
+          <pointCoordinates><latitude>42.5000</latitude><longitude>-8.5000</longitude></pointCoordinates>
+          <ilc><descriptor><values><value>AP-9</value></values></descriptor><tpegIlcPointDescriptorType>tpegIlcName1</tpegIlcPointDescriptorType></ilc>
+          <otherName><descriptor><values><value>Pontevedra</value></values></descriptor><tpegOtherPointDescriptorType>administrativeAreaName</tpegOtherPointDescriptorType></otherName>
+        </to>
+      </tpegLinearLocation>
+    </location>
+  </predefinedLocationReference>
+</payload>

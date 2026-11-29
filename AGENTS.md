@@ -1,0 +1,42 @@
+# dgt-cli
+
+CLI de solo lectura para datos públicos de la DGT. Lee `README.md` antes de cambiar
+comportamiento.
+
+## Comandos
+
+- Ejecuta el CLI desde el checkout con `./scripts/run.sh ...` (pone `src/` en `PYTHONPATH`).
+- No uses `uv run dgt` para desarrollo: en macOS el `.pth` editable puede llevar `UF_HIDDEN` y
+  Python 3.12+ lo ignora. Usa `./scripts/run.sh` o `./scripts/fix-venv.sh`.
+- Prefiere `./scripts/sync.sh` a `uv sync`.
+- Tests y lint: `./scripts/check.sh`.
+- Instalación local estable: `uv tool install .` (wheel, sin `.pth` editable).
+
+## Seguridad y ética
+
+- Todo es público y de solo lectura: no hay login, tokens ni Cl@ve.
+- No añadas comandos de multas, puntos, pagos ni trámites: requieren Cl@ve.
+- No publiques nada en DGT 3.0 ni en el NAP. V16 y grúas se **leen** del feed de incidencias.
+- Mantén el User-Agent honesto y el pacing. No subas workers ni quites la cache sin medir el
+  impacto en la sede y en el NAP.
+- La cache local puede contener matrículas consultadas. No la commitees y no la subas a issues.
+- No inventes datos de ZBE: si DATEX no permite decidir, la respuesta es `depende` o
+  `desconocido`, con el aviso de condiciones no interpretables.
+
+## Estructura
+
+- `src/dgt/providers/`: un módulo por fuente. Los parsers reciben XML y devuelven dicts
+  normalizados; los filtros son funciones puras.
+- `src/dgt/datex.py`: helpers namespace-agnostic. No uses prefijos fijos: conviven DATEX 3.7,
+  3.0 y 1.0.
+- `src/dgt/http.py`: cache, gzip, reintentos limitados y errores tipados.
+- `src/dgt/cli.py`: Typer. stdout solo JSON; errores JSON a stderr.
+- `tests/fixtures/`: XML/HTML recortados. Los tests live son opt-in con `DGT_LIVE=1`.
+
+## Al añadir una fuente
+
+1. Añade la entrada en `sources.py` con URL y TTL.
+2. Crea el parser con `datex.py` y un filtro puro.
+3. Añade fixture y tests offline.
+4. Documenta el comando en README y en `skills/dgt/SKILL.md`.
+5. Comprueba `dgt sources --check`.

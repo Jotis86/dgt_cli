@@ -1,0 +1,46 @@
+<payload xmlns="http://levelC/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <controlledZoneTable>
+    <controlledZone id="zona-barcelona">
+      <name><values><value lang="ES">Barcelona</value></values></name>
+      <urlForFurtherInformation>https://zbe.barcelona</urlForFurtherInformation>
+      <status>active</status>
+      <trafficRegulationOrder>
+        <trafficRegulation>
+          <typeOfRegulation xsi:type="tra:AccessRestriction"><accessRestrictionType>noEntry</accessRestrictionType></typeOfRegulation>
+          <condition xsi:type="tra:ConditionSet">
+            <operator>and</operator>
+            <conditions xsi:type="tra:LocationCondition">
+              <implementedLocation xsi:type="loc:LocationGroupByList">
+                <locationContainedInGroup xsi:type="loc:AreaLocation">
+                  <openlrAreaLocationReference xsi:type="loc:OpenlrPolygonLocationReference">
+                    <openlrPolygonCorners>
+                      <openlrCoordinates><latitude>41.30</latitude><longitude>2.10</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>41.30</latitude><longitude>2.25</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>41.45</latitude><longitude>2.25</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>41.45</latitude><longitude>2.10</longitude></openlrCoordinates>
+                    </openlrPolygonCorners>
+                  </openlrAreaLocationReference>
+                </locationContainedInGroup>
+              </implementedLocation>
+            </conditions>
+            <conditions>
+              <negate>true</negate><operator>or</operator>
+              <conditions><active>true</active><condition><values><value>0</value></values></condition><type>stickerCondition</type></conditions>
+              <conditions><active>true</active><condition><values><value>ECO</value></values></condition><type>stickerCondition</type></conditions>
+              <conditions><active>true</active><condition><values><value>B</value></values></condition><type>stickerCondition</type></conditions>
+            </conditions>
+            <conditions>
+              <implementedValidity>
+                <validityStatus>definedByValidityTimeSpec</validityStatus>
+                <validityTimeSpecification>
+                  <overallStartTime>2021-10-17T20:58:38.000+02:00</overallStartTime>
+                  <validPeriod><periodName><values><value>L</value></values></periodName><recurringTimePeriodOfDay><startTimeOfPeriod>08:00:00Z</startTimeOfPeriod><endTimeOfPeriod>20:00:00Z</endTimeOfPeriod></recurringTimePeriodOfDay></validPeriod>
+                </validityTimeSpecification>
+              </implementedValidity>
+            </conditions>
+          </condition>
+        </trafficRegulation>
+      </trafficRegulationOrder>
+    </controlledZone>
+  </controlledZoneTable>
+</payload>

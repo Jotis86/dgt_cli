@@ -1,0 +1,38 @@
+<payload xmlns="http://levelC/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <vmsControllerStatus>
+    <vmsControllerTableReference targetClass="vms:VmsControllerTable" id=""/>
+    <vmsControllerReference targetClass="vms:VmsControllerTable" id="5001"/>
+    <vmsStatus>
+      <vmsMessage>
+        <vmsMessage>
+          <timeLastSet>2026-11-29T10:55:00+01:00</timeLastSet>
+          <displayAreaSettings displayAreaIndex="1">
+            <displayAreaSettings xsi:type="vms:TextDisplay">
+              <textLine lineIndex="1"><textLine><textLine>PLZ. OURENSE AC-11 7 Min</textLine><lineFlashing>false</lineFlashing></textLine></textLine>
+            </displayAreaSettings>
+          </displayAreaSettings>
+          <displayAreaSettings displayAreaIndex="2">
+            <displayAreaSettings xsi:type="vms:PictogramDisplay">
+              <pictogramDisplayUrl>https://etraffic.dgt.es/estaticosEtraffic/Iconografia/pictogramas/P33I.png</pictogramDisplayUrl>
+            </displayAreaSettings>
+          </displayAreaSettings>
+        </vmsMessage>
+      </vmsMessage>
+    </vmsStatus>
+  </vmsControllerStatus>
+  <vmsControllerStatus>
+    <vmsControllerReference targetClass="vms:VmsControllerTable" id="5002"/>
+    <vmsStatus>
+      <vmsMessage>
+        <vmsMessage>
+          <timeLastSet>2026-11-29T10:50:00+01:00</timeLastSet>
+          <displayAreaSettings displayAreaIndex="1">
+            <displayAreaSettings xsi:type="vms:TextDisplay">
+              <textLine lineIndex="1"><textLine><textLine>PRECAUCION BANCOS DE NIEBLA</textLine><lineFlashing>false</lineFlashing></textLine></textLine>
+            </displayAreaSettings>
+          </displayAreaSettings>
+        </vmsMessage>
+      </vmsMessage>
+    </vmsStatus>
+  </vmsControllerStatus>
+</payload>

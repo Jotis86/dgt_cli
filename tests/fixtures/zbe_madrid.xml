@@ -1,0 +1,90 @@
+<payload xmlns="http://levelC/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <controlledZoneTable>
+    <controlledZone id="zona-a">
+      <name><values><value lang="ES">Madrid (Madrid ZBE)</value></values></name>
+      <controlledZoneDescription><values><value lang="ES">Zona general</value></values></controlledZoneDescription>
+      <urlForFurtherInformation>https://madrid.es/go/zbe</urlForFurtherInformation>
+      <status>active</status>
+      <controlledZoneRecordVersionTime>2025-06-03T08:03:02.458Z</controlledZoneRecordVersionTime>
+      <trafficRegulationOrder>
+        <trafficRegulation>
+          <typeOfRegulation xsi:type="tra:AccessRestriction"><accessRestrictionType>noEntry</accessRestrictionType></typeOfRegulation>
+          <condition xsi:type="tra:ConditionSet">
+            <operator>and</operator>
+            <conditions xsi:type="tra:LocationCondition">
+              <implementedLocation xsi:type="loc:LocationGroupByList">
+                <locationContainedInGroup xsi:type="loc:AreaLocation">
+                  <openlrAreaLocationReference xsi:type="loc:OpenlrPolygonLocationReference">
+                    <openlrPolygonCorners>
+                      <openlrCoordinates><latitude>40.0</latitude><longitude>-4.0</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>40.0</latitude><longitude>-3.0</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>41.0</latitude><longitude>-3.0</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>41.0</latitude><longitude>-4.0</longitude></openlrCoordinates>
+                    </openlrPolygonCorners>
+                  </openlrAreaLocationReference>
+                </locationContainedInGroup>
+              </implementedLocation>
+            </conditions>
+            <conditions>
+              <negate>true</negate><operator>or</operator>
+              <conditions><active>true</active><condition><values><value>Sin distintivo</value></values></condition><type>stickerCondition</type></conditions>
+            </conditions>
+            <conditions>
+              <implementedValidity>
+                <validityStatus>definedByValidityTimeSpec</validityStatus>
+                <validityTimeSpecification>
+                  <overallStartTime>2025-06-03T10:15:00.000+02:00</overallStartTime>
+                  <validPeriod><periodName><values><value>L</value></values></periodName><recurringTimePeriodOfDay><startTimeOfPeriod>00:00:00Z</startTimeOfPeriod><endTimeOfPeriod>23:59:59Z</endTimeOfPeriod></recurringTimePeriodOfDay></validPeriod>
+                  <validPeriod><periodName><values><value>F</value></values></periodName><recurringTimePeriodOfDay><startTimeOfPeriod>00:00:00Z</startTimeOfPeriod><endTimeOfPeriod>23:59:59Z</endTimeOfPeriod></recurringTimePeriodOfDay></validPeriod>
+                </validityTimeSpecification>
+              </implementedValidity>
+            </conditions>
+          </condition>
+        </trafficRegulation>
+      </trafficRegulationOrder>
+    </controlledZone>
+    <controlledZone id="zona-centro">
+      <name><values><value lang="ES">Distrito Centro</value></values></name>
+      <urlForFurtherInformation>https://madrid.es/go/zbe</urlForFurtherInformation>
+      <status>active</status>
+      <trafficRegulationOrder>
+        <trafficRegulation>
+          <typeOfRegulation xsi:type="tra:AccessRestriction"><accessRestrictionType>noEntry</accessRestrictionType></typeOfRegulation>
+          <condition xsi:type="tra:ConditionSet">
+            <operator>and</operator>
+            <conditions xsi:type="tra:LocationCondition">
+              <implementedLocation xsi:type="loc:LocationGroupByList">
+                <locationContainedInGroup xsi:type="loc:AreaLocation">
+                  <openlrAreaLocationReference xsi:type="loc:OpenlrPolygonLocationReference">
+                    <openlrPolygonCorners>
+                      <openlrCoordinates><latitude>40.40</latitude><longitude>-3.72</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>40.40</latitude><longitude>-3.69</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>40.43</latitude><longitude>-3.69</longitude></openlrCoordinates>
+                      <openlrCoordinates><latitude>40.43</latitude><longitude>-3.72</longitude></openlrCoordinates>
+                    </openlrPolygonCorners>
+                  </openlrAreaLocationReference>
+                </locationContainedInGroup>
+              </implementedLocation>
+            </conditions>
+            <conditions>
+              <negate>true</negate><operator>or</operator>
+              <conditions><active>true</active><condition><values><value>C</value></values></condition><type>stickerCondition</type></conditions>
+              <conditions><active>true</active><condition><values><value>B</value></values></condition><type>stickerCondition</type></conditions>
+              <conditions><active>true</active><condition><values><value>Sin distintivo</value></values></condition><type>stickerCondition</type></conditions>
+            </conditions>
+            <conditions>
+              <implementedValidity>
+                <validityStatus>definedByValidityTimeSpec</validityStatus>
+                <validityTimeSpecification>
+                  <overallStartTime>2025-06-03T13:15:00.000+02:00</overallStartTime>
+                  <validPeriod><periodName><values><value>L</value></values></periodName><recurringTimePeriodOfDay><startTimeOfPeriod>00:00:00Z</startTimeOfPeriod><endTimeOfPeriod>23:59:59Z</endTimeOfPeriod></recurringTimePeriodOfDay></validPeriod>
+                  <validPeriod><periodName><values><value>F</value></values></periodName><recurringTimePeriodOfDay><startTimeOfPeriod>00:00:00Z</startTimeOfPeriod><endTimeOfPeriod>23:59:59Z</endTimeOfPeriod></recurringTimePeriodOfDay></validPeriod>
+                </validityTimeSpecification>
+              </implementedValidity>
+            </conditions>
+          </condition>
+        </trafficRegulation>
+      </trafficRegulationOrder>
+    </controlledZone>
+  </controlledZoneTable>
+</payload>

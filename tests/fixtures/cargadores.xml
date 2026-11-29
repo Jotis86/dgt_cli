@@ -1,0 +1,55 @@
+<payload xmlns="http://datex2.eu/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <energyInfrastructureSite id="site-1" version="">
+    <name><values><value lang="es">Centro Porsche Vigo</value></values></name>
+    <lastUpdated>2026-01-01T10:00:00+01:00</lastUpdated>
+    <operatingHours xsi:type="fac:OperatingHoursSpecification"><label>L-V 09:00-20:00</label></operatingHours>
+    <locationReference xsi:type="loc:PointLocation">
+      <_locationReferenceExtension><facilityLocation><address>
+        <postcode>36214</postcode>
+        <addressLine order="1"><type>generalTextLine</type><text><values><value>Dirección: Carretera de Madrid 152</value></values></text></addressLine>
+        <addressLine order="2"><type>generalTextLine</type><text><values><value>Municipio: Vigo</value></values></text></addressLine>
+        <addressLine order="3"><type>generalTextLine</type><text><values><value>Provincia: Pontevedra</value></values></text></addressLine>
+      </address></facilityLocation></_locationReferenceExtension>
+      <coordinatesForDisplay><latitude>42.21649</latitude><longitude>-8.68721</longitude></coordinatesForDisplay>
+    </locationReference>
+    <operator xsi:type="fac:OrganisationSpecification"><name><values><value>ALGUPIBE, S.L.</value></values></name></operator>
+    <typeOfSite>other</typeOfSite>
+    <energyInfrastructureStation id="station-1">
+      <refillPoint xsi:type="egi:ElectricChargingPoint" id="point-1">
+        <connector>
+          <connectorType>iec62196T2COMBO</connectorType>
+          <chargingMode>mode4DC</chargingMode>
+          <connectorFormat>cableMode3</connectorFormat>
+          <maxPowerAtSocket>350000.0</maxPowerAtSocket>
+          <voltage>920.0</voltage>
+          <maximumCurrent>348.0</maximumCurrent>
+        </connector>
+      </refillPoint>
+    </energyInfrastructureStation>
+  </energyInfrastructureSite>
+  <energyInfrastructureSite id="site-2" version="">
+    <name><values><value lang="es">Parking Madrid Centro</value></values></name>
+    <lastUpdated>2026-01-01T10:00:00+01:00</lastUpdated>
+    <locationReference xsi:type="loc:PointLocation">
+      <_locationReferenceExtension><facilityLocation><address>
+        <postcode>28013</postcode>
+        <addressLine order="1"><type>generalTextLine</type><text><values><value>Dirección: Calle Mayor 1</value></values></text></addressLine>
+        <addressLine order="2"><type>generalTextLine</type><text><values><value>Municipio: Madrid</value></values></text></addressLine>
+        <addressLine order="3"><type>generalTextLine</type><text><values><value>Provincia: Madrid</value></values></text></addressLine>
+      </address></facilityLocation></_locationReferenceExtension>
+      <coordinatesForDisplay><latitude>40.415</latitude><longitude>-3.707</longitude></coordinatesForDisplay>
+    </locationReference>
+    <typeOfSite>parking</typeOfSite>
+    <energyInfrastructureStation id="station-2">
+      <refillPoint xsi:type="egi:ElectricChargingPoint" id="point-2">
+        <connector>
+          <connectorType>iec62196T2</connectorType>
+          <chargingMode>mode3</chargingMode>
+          <maxPowerAtSocket>22000.0</maxPowerAtSocket>
+          <voltage>400.0</voltage>
+          <maximumCurrent>32.0</maximumCurrent>
+        </connector>
+      </refillPoint>
+    </energyInfrastructureStation>
+  </energyInfrastructureSite>
+</payload>

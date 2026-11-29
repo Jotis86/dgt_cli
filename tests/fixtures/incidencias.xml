@@ -1,0 +1,127 @@
+<payload xmlns="http://levelC/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <situation id="s1">
+    <situationRecord xsi:type="sit:RoadOrCarriagewayOrLaneManagement" id="acc1">
+      <situationRecordCreationTime>2026-11-29T08:00:00+01:00</situationRecordCreationTime>
+      <situationRecordVersionTime>2026-11-29T08:05:00+01:00</situationRecordVersionTime>
+      <validity>
+        <validityStatus>active</validityStatus>
+        <validityTimeSpecification><overallStartTime>2026-11-29T07:55:00+01:00</overallStartTime></validityTimeSpecification>
+      </validity>
+      <cause><causeType>accident</causeType><detailedCauseType><accidentType>accident</accidentType></detailedCauseType></cause>
+      <locationReference xsi:type="loc:SingleRoadLinearLocation">
+        <supplementaryPositionalDescription>
+          <carriageway><carriageway>unspecifiedCarriageway</carriageway><lane><laneUsage>rightLane</laneUsage></lane></carriageway>
+          <roadInformation><roadName>AP-9</roadName><roadDestination>A CORUÑA</roadDestination></roadInformation>
+        </supplementaryPositionalDescription>
+        <tpegLinearLocation>
+          <tpegDirection>northBound</tpegDirection>
+          <to xsi:type="loc:TpegNonJunctionPoint">
+            <pointCoordinates><latitude>42.5000</latitude><longitude>-8.5000</longitude></pointCoordinates>
+            <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint>
+              <kilometerPoint>12.3</kilometerPoint><province>Pontevedra</province>
+              <municipality>Vigo</municipality><autonomousCommunity>Galicia</autonomousCommunity>
+            </extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+          </to>
+        </tpegLinearLocation>
+      </locationReference>
+      <roadOrCarriagewayOrLaneManagementType>laneClosures</roadOrCarriagewayOrLaneManagementType>
+    </situationRecord>
+  </situation>
+  <situation id="s2">
+    <situationRecord xsi:type="sit:RoadOrCarriagewayOrLaneManagement" id="works1">
+      <situationRecordCreationTime>2026-11-28T09:00:00+01:00</situationRecordCreationTime>
+      <situationRecordVersionTime>2026-11-29T09:00:00+01:00</situationRecordVersionTime>
+      <validity><validityStatus>active</validityStatus><validityTimeSpecification><overallStartTime>2026-11-28T09:00:00+01:00</overallStartTime></validityTimeSpecification></validity>
+      <cause><causeType>roadMaintenance</causeType><detailedCauseType><roadMaintenanceType>roadworks</roadMaintenanceType></detailedCauseType></cause>
+      <locationReference xsi:type="loc:SingleRoadLinearLocation">
+        <supplementaryPositionalDescription><roadInformation><roadName>A-52</roadName><roadDestination>OURENSE</roadDestination></roadInformation></supplementaryPositionalDescription>
+        <tpegLinearLocation>
+          <tpegDirection>southBound</tpegDirection>
+          <to xsi:type="loc:TpegNonJunctionPoint">
+            <pointCoordinates><latitude>42.3000</latitude><longitude>-7.8000</longitude></pointCoordinates>
+            <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint>
+              <kilometerPoint>40.1</kilometerPoint><province>Ourense</province><municipality>Ourense</municipality>
+            </extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+          </to>
+        </tpegLinearLocation>
+      </locationReference>
+      <roadOrCarriagewayOrLaneManagementType>laneClosures</roadOrCarriagewayOrLaneManagementType>
+    </situationRecord>
+  </situation>
+  <situation id="s3">
+    <situationRecord xsi:type="sit:GenericSituationRecord" id="v16-1">
+      <situationRecordCreationReference>V16_abcdef_1</situationRecordCreationReference>
+      <situationRecordCreationTime>2026-11-29T10:00:00+01:00</situationRecordCreationTime>
+      <situationRecordVersionTime>2026-11-29T10:00:00+01:00</situationRecordVersionTime>
+      <validity><validityStatus>active</validityStatus><validityTimeSpecification><overallStartTime>2026-11-29T10:00:00+01:00</overallStartTime></validityTimeSpecification></validity>
+      <cause><causeType>vehicleObstruction</causeType><detailedCauseType><vehicleObstructionType>vehicleStuck</vehicleObstructionType></detailedCauseType></cause>
+      <locationReference xsi:type="loc:PointLocation">
+        <supplementaryPositionalDescription><roadInformation><roadName>AP-9</roadName></roadInformation></supplementaryPositionalDescription>
+        <tpegPointLocation>
+          <tpegDirection>westBound</tpegDirection>
+          <point xsi:type="loc:TpegNonJunctionPoint">
+            <pointCoordinates><latitude>43.2756</latitude><longitude>-8.2599</longitude></pointCoordinates>
+            <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint>
+              <kilometerPoint>16.579</kilometerPoint><province>A Coruña</province><municipality>Betanzos</municipality>
+            </extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+          </point>
+        </tpegPointLocation>
+      </locationReference>
+    </situationRecord>
+  </situation>
+  <situation id="s4">
+    <situationRecord xsi:type="sit:GenericSituationRecord" id="grua-1">
+      <situationRecordCreationReference>GRU_action.123_9</situationRecordCreationReference>
+      <situationRecordCreationTime>2026-11-29T10:30:00+01:00</situationRecordCreationTime>
+      <situationRecordVersionTime>2026-11-29T10:30:00+01:00</situationRecordVersionTime>
+      <validity><validityStatus>active</validityStatus><validityTimeSpecification><overallStartTime>2026-11-29T10:30:00+01:00</overallStartTime></validityTimeSpecification></validity>
+      <cause><causeType>vehicleObstruction</causeType><detailedCauseType><vehicleObstructionType>vehicleStuck</vehicleObstructionType></detailedCauseType></cause>
+      <locationReference xsi:type="loc:PointLocation">
+        <supplementaryPositionalDescription><roadInformation><roadName>PO-354</roadName></roadInformation></supplementaryPositionalDescription>
+        <tpegPointLocation>
+          <tpegDirection>southWestBound</tpegDirection>
+          <point xsi:type="loc:TpegNonJunctionPoint">
+            <pointCoordinates><latitude>41.9242</latitude><longitude>-8.8426</longitude></pointCoordinates>
+            <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint>
+              <kilometerPoint>1.347</kilometerPoint><province>Pontevedra</province><municipality>O Rosal</municipality>
+            </extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+          </point>
+        </tpegPointLocation>
+      </locationReference>
+    </situationRecord>
+  </situation>
+  <situation id="s5">
+    <situationRecord xsi:type="sit:PoorEnvironmentConditions" id="weather1">
+      <situationRecordCreationTime>2026-11-29T06:00:00+01:00</situationRecordCreationTime>
+      <situationRecordVersionTime>2026-11-29T06:30:00+01:00</situationRecordVersionTime>
+      <validity><validityStatus>active</validityStatus><validityTimeSpecification><overallStartTime>2026-11-29T06:00:00+01:00</overallStartTime></validityTimeSpecification></validity>
+      <cause><causeType>poorEnvironment</causeType><detailedCauseType><poorEnvironmentType>fog</poorEnvironmentType></detailedCauseType></cause>
+      <locationReference xsi:type="loc:SingleRoadLinearLocation">
+        <supplementaryPositionalDescription><roadInformation><roadName>A-6</roadName></roadInformation></supplementaryPositionalDescription>
+        <tpegLinearLocation>
+          <to xsi:type="loc:TpegNonJunctionPoint"><pointCoordinates><latitude>40.7000</latitude><longitude>-4.1000</longitude></pointCoordinates>
+            <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint><kilometerPoint>20.0</kilometerPoint><province>Madrid</province></extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+          </to>
+        </tpegLinearLocation>
+      </locationReference>
+      <poorEnvironmentType>fog</poorEnvironmentType>
+    </situationRecord>
+  </situation>
+  <situation id="s6">
+    <situationRecord xsi:type="sit:AbnormalTraffic" id="ret1">
+      <situationRecordCreationTime>2026-11-29T09:10:00+01:00</situationRecordCreationTime>
+      <situationRecordVersionTime>2026-11-29T09:10:00+01:00</situationRecordVersionTime>
+      <validity><validityStatus>active</validityStatus><validityTimeSpecification><overallStartTime>2026-11-29T09:10:00+01:00</overallStartTime></validityTimeSpecification></validity>
+      <cause><causeType>abnormalTraffic</causeType><detailedCauseType><abnormalTrafficType>slowTraffic</abnormalTrafficType></detailedCauseType></cause>
+      <locationReference xsi:type="loc:SingleRoadLinearLocation">
+        <supplementaryPositionalDescription><roadInformation><roadName>M-30</roadName><roadDestination>AVERÍA MECÁNICA. OCUPA CARRIL DERECHO.</roadDestination></roadInformation></supplementaryPositionalDescription>
+        <tpegLinearLocation>
+          <to xsi:type="loc:TpegNonJunctionPoint"><pointCoordinates><latitude>40.4000</latitude><longitude>-3.7000</longitude></pointCoordinates>
+            <_tpegNonJunctionPointExtension><extendedTpegNonJunctionPoint><kilometerPoint>5.0</kilometerPoint><province>Madrid</province></extendedTpegNonJunctionPoint></_tpegNonJunctionPointExtension>
+          </to>
+        </tpegLinearLocation>
+      </locationReference>
+      <abnormalTrafficType>slowTraffic</abnormalTrafficType>
+    </situationRecord>
+  </situation>
+</payload>

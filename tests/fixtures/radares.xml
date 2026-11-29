@@ -1,0 +1,44 @@
+<d2LogicalModel xmlns="http://datex2.eu/schema/1_0/1_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <payloadPublication>
+    <predefinedLocationSet>
+      <predefinedLocation id="GUID_CABINACINEMOMETRO_120001">
+        <predefinedLocationName><value>CABINACINEMOMETRO_120001</value></predefinedLocationName>
+        <predefinedLocation xsi:type="_0:Point">
+          <tpegpointLocation>
+            <tpegDirection>unknown</tpegDirection>
+            <point xsi:type="_0:TPEGNonJunctionPoint">
+              <pointCoordinates><latitude>42.5000</latitude><longitude>-8.5000</longitude></pointCoordinates>
+              <name><descriptor><value>AP-9</value></descriptor><tpegDescriptorType>linkName</tpegDescriptorType></name>
+              <name><descriptor><value>PONTEVEDRA</value></descriptor><tpegDescriptorType>townName</tpegDescriptorType></name>
+            </point>
+          </tpegpointLocation>
+          <referencePoint>
+            <administrativeArea><value>PONTEVEDRA</value></administrativeArea>
+            <roadNumber>AP-9</roadNumber>
+            <directionRelative>positive</directionRelative>
+            <referencePointDistance>12300.0</referencePointDistance>
+            <referencePointExtension><ExtendedReferencePoint><singularity>AUTOPISTA / AUTOVÍA</singularity></ExtendedReferencePoint></referencePointExtension>
+          </referencePoint>
+        </predefinedLocation>
+      </predefinedLocation>
+      <predefinedLocation id="GUID_CVM_161274">
+        <predefinedLocationName><value>CVM_161274</value></predefinedLocationName>
+        <predefinedLocation xsi:type="_0:Linear">
+          <tpeglinearLocation>
+            <tpegDirection>bothWays</tpegDirection>
+            <to xsi:type="_0:TPEGNonJunctionPoint">
+              <pointCoordinates><latitude>41.6192</latitude><longitude>-0.9496</longitude></pointCoordinates>
+              <name><descriptor><value>Z-40</value></descriptor><tpegDescriptorType>linkName</tpegDescriptorType></name>
+            </to>
+          </tpeglinearLocation>
+          <referencePoint>
+            <administrativeArea><value>ZARAGOZA</value></administrativeArea>
+            <roadNumber>Z-40</roadNumber>
+            <directionRelative>both</directionRelative>
+            <referencePointDistance>26600.0</referencePointDistance>
+          </referencePoint>
+        </predefinedLocation>
+      </predefinedLocation>
+    </predefinedLocationSet>
+  </payloadPublication>
+</d2LogicalModel>

@@ -1,0 +1,27 @@
+<payload xmlns="http://datex2.eu/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <predefinedLocationReference id="FRANCÉS" xsi:type="loc:PredefinedItinerary">
+    <predefinedLocation id="LU-613_(000+320)" version="20220517">
+      <location xsi:type="loc:PointLocation">
+        <externalReferencing>
+          <externalLocationCode>FRANCÉS_28.- SARRIA-PORTOMARÍN_-</externalLocationCode>
+          <externalReferencingSystem>CAMINO SANTIAGO</externalReferencingSystem>
+        </externalReferencing>
+        <supplementaryPositionalDescription>
+          <locationDescription><values><value>PORTOMARÍN</value></values></locationDescription>
+        </supplementaryPositionalDescription>
+        <pointAlongLinearElement>
+          <administrativeAreaOfPoint><values><value>LUGO</value></values></administrativeAreaOfPoint>
+          <linearElement><roadName><values><value>LU-613</value></values></roadName></linearElement>
+          <distanceAlongLinearElement xsi:type="loc:DistanceFromLinearElementStart"><distanceAlong>320.0</distanceAlong></distanceAlongLinearElement>
+        </pointAlongLinearElement>
+        <tpegPointLocation xsi:type="loc:TpegSimplePoint">
+          <tpegDirection>unknown</tpegDirection>
+          <point xsi:type="loc:TpegJunction">
+            <pointCoordinates><latitude>-7.612068</latitude><longitude>42.80107</longitude></pointCoordinates>
+            <ilc><descriptor><values><value>LU-613</value></values></descriptor><tpegIlcPointDescriptorType>tpegIlcName1</tpegIlcPointDescriptorType></ilc>
+          </point>
+        </tpegPointLocation>
+      </location>
+    </predefinedLocation>
+  </predefinedLocationReference>
+</payload>
