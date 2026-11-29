@@ -168,9 +168,13 @@ def parse_from_bytes(data: bytes) -> list[dict[str, Any]]:
     return _parse_stream(io.BytesIO(data))
 
 
-def fetch(fetcher: Fetcher) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def fetch(
+    fetcher: Fetcher, *, progress: Any = None
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     source = sources.source("cargadores")
-    fetched = fetcher.download(source.url, source=source.key, ttl=source.ttl)
+    fetched = fetcher.download(
+        source.url, source=source.key, ttl=source.ttl, progress=progress
+    )
     fetched_at = fetched.meta.get("fetched_at")
     derived = fetcher.cache.get_derived("cargadores", source.ttl)
     if derived is not None:

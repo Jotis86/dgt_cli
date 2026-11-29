@@ -48,6 +48,7 @@ def build(
     tipo: str | None = None,
     limit: int | None = 20,
     include_chargers: bool = True,
+    progress: Any = None,
 ) -> dict[str, Any]:
     if radius_km <= 0:
         raise UsageError("--radio debe ser mayor que 0")
@@ -71,7 +72,7 @@ def build(
     chargers: list[dict[str, Any]] = []
     charger_source = None
     if include_chargers:
-        charger_items, charger_source = cargadores.fetch(fetcher)
+        charger_items, charger_source = cargadores.fetch(fetcher, progress=progress)
         chargers = cargadores.filter_items(
             charger_items,
             cerca=f"{lat},{lon}",

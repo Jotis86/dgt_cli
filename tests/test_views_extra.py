@@ -145,11 +145,14 @@ def test_render_payload_table_and_text():
     assert "incidents" in render_payload({"incidents": []}, "text")
 
 
-def test_table_truncates_rows():
+def test_table_paginates_rows():
     incidents = [
         {"category": "obras", "road": f"A-{index}", "km": index} for index in range(25)
     ]
-    text = render_table({"incidents": incidents, "count": 25}, color=False)
-    assert "… 5 más" in text
-    assert "A-19" in text
-    assert "A-20" not in text
+    first = render_table({"incidents": incidents, "count": 25}, color=False)
+    assert "(página 1/2)" in first
+    assert "A-19" in first
+    assert "A-20" not in first
+    second = render_table({"incidents": incidents, "count": 25}, color=False, page=2)
+    assert "A-20" in second
+    assert "A-19" not in second

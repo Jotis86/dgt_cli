@@ -16,7 +16,7 @@ from typing import Annotated, Any, NoReturn
 
 import typer
 
-from . import config, doctor, geo, sources, views
+from . import config, doctor, geo, holidays, sources, views
 from .cache import Cache
 from .errors import (
     DgtError,
@@ -54,6 +54,7 @@ class State:
     output_format: str = "json"
     fields: str | None = None
     color: bool = True
+    page: int = 1
     _fetcher: Fetcher | None = field(default=None, repr=False)
 
     @property
@@ -86,6 +87,7 @@ def _emit(
             fmt or (state.output_format if state else "json"),
             fields or (state.fields if state else None),
             color=(state.color if state else None),
+            page=(state.page if state else 1),
         )
     except (typer.Exit, typer.Abort):
         raise
@@ -118,6 +120,20 @@ def _produce(produce: Callable[[], Any]) -> Any:
 
 def _state(ctx: typer.Context) -> State:
     return ctx.obj
+
+
+def _progress(label: str):
+    seen = {"shown": False, "mb": -1}
+
+    def callback(total: int) -> None:
+        seen["shown"] = True
+        megabyte = total // (1024 * 1024)
+        if megabyte == seen["mb"]:
+            return
+        seen["mb"] = megabyte
+        typer.echo(f"\r{label}: {total / 1024 / 1024:.1f} MB", err=True, nl=False)
+
+    return callback, seen
 
 
 def _print_version(value: bool) -> None:
@@ -162,6 +178,10 @@ def _root(
         bool,
         typer.Option("--no-color", help="Sin color en las tablas."),
     ] = False,
+    page: Annotated[
+        int,
+        typer.Option("--page", help="Página de la tabla (empieza en 1)."),
+    ] = 1,
     version: Annotated[
         bool,
         typer.Option("--version", callback=_print_version, is_eager=True, help="Muestra la versión."),
@@ -178,6 +198,7 @@ def _root(
         output_format=output_format or "json",
         fields=fields,
         color=not no_color,
+        page=page,
     )
     ctx.obj = state
     if ctx.invoked_subcommand is None:
@@ -732,9 +753,10 @@ def cargadores_cmd(
     """Puntos de recarga para coches eléctricos."""
     state = _state(ctx)
     minimum = _check(lambda: cargadores.validate_power(potencia))
+    progress, seen = _progress("cargadores")
 
     def operation() -> dict[str, Any]:
-        items, source = cargadores.fetch(state.fetcher)
+        items, source = cargadores.fetch(state.fetcher, progress=progress)
         matched = cargadores.filter_items(
             items,
             cerca=cerca,
@@ -768,6 +790,8 @@ def cargadores_cmd(
         }
 
     _emit(operation, state, output_format, fields)
+    if seen["shown"]:
+        typer.echo("", err=True)
 
 
 # ---------------------------------------------------------------------- ZBE
@@ -866,6 +890,7 @@ def zbe_cmd(
             "slug": slug,
             "zones": public,
             "count": len(public),
+            "holiday_coverage": holidays.coverage(slug),
             "source": source,
         }
 
@@ -988,6 +1013,7 @@ def cerca_cmd(
     """Incidencias, cámaras, radares y cargadores alrededor de un punto."""
     state = _state(ctx)
     center = _check(lambda: cerca_provider.resolve_center(punto, lat, lon))
+    progress, seen = _progress("cargadores")
     _emit(
         lambda: cerca_provider.build(
             state.fetcher,
@@ -997,11 +1023,14 @@ def cerca_cmd(
             tipo=tipo,
             limit=limit,
             include_chargers=not sin_cargadores,
+            progress=progress,
         ),
         state,
         output_format,
         fields,
     )
+    if seen["shown"]:
+        typer.echo("", err=True)
 
 
 @app.command()

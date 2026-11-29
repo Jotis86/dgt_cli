@@ -116,3 +116,25 @@ def test_zone_without_label_conditions_warns():
     verdict = zbe.evaluate_zone(zone, "B", MONDAY)
     assert verdict["can_enter"] is None
     assert any("no publica condiciones de etiqueta" in warning for warning in verdict["warnings"])
+
+
+def test_confidence_for_uncurated_rules():
+    zone = {
+        "name": "Z",
+        "rules": [
+            {
+                "schedule": [],
+                "allowed_labels": ["0", "ECO", "C", "B"],
+                "banned_labels": ["none"],
+                "label_inference": "heuristic",
+            }
+        ],
+    }
+    confidence, reason = zbe._zone_confidence(zone, {})
+    assert confidence == "media"
+    assert "sin distintivo" in reason
+
+    empty = {"name": "Z", "rules": [{"allowed_labels": [], "banned_labels": []}]}
+    confidence, reason = zbe._zone_confidence(empty, {})
+    assert confidence == "baja"
+    assert "no publica" in reason

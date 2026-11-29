@@ -255,9 +255,28 @@ def fetch_city(
     zones = zbe_overrides.apply(slug, zones)
     for zone in zones:
         curated = zone.get("curated") or {}
-        zone["confidence"] = curated.get("confidence", "media")
+        confidence, reason = _zone_confidence(zone, curated)
+        zone["confidence"] = confidence
+        zone["confidence_reason"] = reason
         zone["city_slug"] = slug
     return slug, zones, fetched.ref(f"ZBE {humanize_slug(slug)}")
+
+
+def _zone_confidence(zone: dict[str, Any], curated: dict[str, Any]) -> tuple[str, str]:
+    if curated.get("confidence"):
+        return str(curated["confidence"]), curated.get("note") or "ficha curada"
+    rules = [
+        rule
+        for rule in zone.get("rules", [])
+        if rule.get("allowed_labels") or rule.get("banned_labels")
+    ]
+    if not rules:
+        return "baja", "la zona no publica condiciones de etiqueta"
+    if all(rule.get("label_inference") == "heuristic" for rule in rules):
+        if all(rule.get("banned_labels") == ["none"] for rule in rules):
+            return "media", "heurística negate con 'sin distintivo'"
+        return "baja", "heurística ambigua sobre negate"
+    return "media", "regla DATEX directa"
 
 
 # ---------------------------------------------------------------------- evaluación
@@ -413,8 +432,12 @@ def _warnings(zone: dict[str, Any]) -> list[str]:
             "La lista de etiquetas se ha interpretado con una heurística: el NAP usa negate "
             "de forma inconsistente entre ayuntamientos"
         )
-    if not holidays.LOCAL.get(holidays.city_key(zone.get("city_slug")) or "", set()):
+    if holidays.coverage(zone.get("city_slug")) == "nacional":
         warnings.append("festivos: solo se validan los nacionales")
+    if zone.get("confidence") == "baja" and not curated:
+        warnings.append(
+            f"confianza baja: {zone.get('confidence_reason') or 'regla ambigua'}"
+        )
     if rules and not curated and not any(
         rule.get("allowed_labels") or rule.get("banned_labels") for rule in rules
     ):
@@ -504,7 +527,7 @@ def evaluate_zone(
         "banned_labels": sorted(banned, key=_label_order),
         "unknown_conditions": unknown,
         "inside": inside,
-        "confidence": curated.get("confidence", "media"),
+        "confidence": curated.get("confidence") or zone.get("confidence", "media"),
         "warnings": _warnings(zone),
     }
 
@@ -601,6 +624,8 @@ def can_enter(
                 "polygon_count": len(zone.get("polygons") or []),
                 "bbox": geo.bbox(zone.get("polygons") or []),
                 "curated": zone.get("curated"),
+                "schedule": zone.get("schedule"),
+                "confidence_reason": zone.get("confidence_reason"),
                 **verdict,
             }
         )

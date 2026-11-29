@@ -277,12 +277,23 @@ def _select_columns(spec: Spec, fields: str | None) -> list[Column]:
     return selected
 
 
-def _table(payload: dict[str, Any], spec: Spec, fields: str | None, color: bool) -> str:
+def _table(
+    payload: dict[str, Any],
+    spec: Spec,
+    fields: str | None,
+    color: bool,
+    page: int = 1,
+) -> str:
     title, key, columns = spec
-    items = [item for item in payload.get(key) or [] if isinstance(item, dict)]
-    total = len(items)
+    all_items = [item for item in payload.get(key) or [] if isinstance(item, dict)]
+    total = len(all_items)
     limit = MAX_ROWS.get(key, DEFAULT_ROWS)
-    items = items[:limit]
+    pages = max(1, (total + limit - 1) // limit)
+    if page < 1:
+        raise UsageError("--page debe ser mayor que 0")
+    page = min(page, pages)
+    start = (page - 1) * limit
+    items = all_items[start : start + limit]
     columns = _select_columns(spec, fields)
     rows = [[_fmt(_value(item, getter)) for _, _, getter in columns] for item in items]
     widths = [
@@ -292,7 +303,8 @@ def _table(payload: dict[str, Any], spec: Spec, fields: str | None, color: bool)
         for index, (_, label, _) in enumerate(columns)
     ]
     header = "  ".join(label.ljust(widths[index]) for index, (_, label, _) in enumerate(columns))
-    lines = [f"# {len(items)} {title}"]
+    page_note = f" (página {page}/{pages})" if pages > 1 else ""
+    lines = [f"# {total} {title}{page_note}"]
     if color:
         lines.append("\033[1m" + header + "\033[0m")
     else:
@@ -300,18 +312,22 @@ def _table(payload: dict[str, Any], spec: Spec, fields: str | None, color: bool)
     lines.append("  ".join("-" * width for width in widths))
     for row in rows:
         lines.append("  ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)))
-    if total > limit:
-        lines.append(f"… {total - limit} más (usa --format json para ver todo)")
+    if pages > 1:
+        lines.append(f"página {page}/{pages}; usa --page N para moverte")
     return "\n".join(lines)
 
 
 def render_table(
-    payload: dict[str, Any], fields: str | None = None, *, color: bool | None = None
+    payload: dict[str, Any],
+    fields: str | None = None,
+    *,
+    color: bool | None = None,
+    page: int = 1,
 ) -> str:
     if "answer" in payload or "center" in payload or ("plate" in payload and "label" in payload):
         return render_text(payload, color=color)
     if "checks" in payload and "version" in payload:
-        return _table(payload, COLUMNS["checks"], fields, _use_color(color))
+        return _table(payload, COLUMNS["checks"], fields, _use_color(color), page)
     candidates = [
         (key, spec)
         for key, spec in COLUMNS.items()
@@ -319,10 +335,10 @@ def render_table(
     ]
     for key, spec in candidates:
         if payload.get(key):
-            return _table(payload, spec, fields, _use_color(color))
+            return _table(payload, spec, fields, _use_color(color), page)
     if candidates:
         key, spec = candidates[0]
-        return _table(payload, spec, fields, _use_color(color))
+        return _table(payload, spec, fields, _use_color(color), page)
     return render_text(payload, color=color)
 
 
@@ -470,13 +486,14 @@ def render_payload(
     fields: str | None = None,
     *,
     color: bool | None = None,
+    page: int = 1,
 ) -> str:
     if fmt in (None, "json"):
         return render(payload)
     if not isinstance(payload, dict):
         return render(payload)
     if fmt == "table":
-        return render_table(payload, fields, color=color)
+        return render_table(payload, fields, color=color, page=page)
     if fmt == "text":
         return render_text(payload, color=color)
     raise UsageError("--format debe ser json, table o text")

@@ -154,3 +154,16 @@ def test_download_binary_empty_raises(tmp_path):
     fetcher = Fetcher(Cache(tmp_path / "cache"), transport=httpx.MockTransport(handler), pacing=0)
     with pytest.raises(UpstreamError):
         fetcher.download_binary("https://example.test/cam.jpg", tmp_path / "cam.jpg")
+
+
+def test_download_reports_progress(tmp_path):
+    seen = []
+
+    def handler(request):
+        return httpx.Response(200, content=b"x" * 5000, request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "cache"), transport=httpx.MockTransport(handler), pacing=0)
+    fetcher.download(
+        "https://example.test/big.xml", source="big", ttl=60, progress=seen.append
+    )
+    assert seen and seen[-1] == 5000

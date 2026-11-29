@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -303,6 +304,7 @@ class Fetcher:
         source: str,
         ttl: float,
         timeout: float | None = None,
+        progress: Callable[[int], None] | None = None,
     ) -> FetchedFile:
         key = self._key(source, url, None)
         if not self.refresh and not self.offline:
@@ -355,9 +357,13 @@ class Fetcher:
                     raise UpstreamError(
                         f"{source} devolvió HTTP {status}", http_status=status
                     )
+                downloaded = 0
                 with tmp_path.open("wb") as handle:
                     for chunk in response.iter_bytes():
                         handle.write(chunk)
+                        downloaded += len(chunk)
+                        if progress is not None:
+                            progress(downloaded)
             if tmp_path.stat().st_size == 0:
                 raise BlockedError(
                     f"{source} devolvió una respuesta vacía (posible bloqueo)",

@@ -115,7 +115,12 @@ def parse_page(page: str, *, plate: str, url: str) -> dict[str, Any]:
         return _payload(plate, label, message, url)
     raise ApiChangedError(
         "la sede de la DGT no devolvió el bloque de resultado esperado",
-        extra={"source": "etiqueta", "url": url, "plate": plate},
+        extra={
+            "source": "etiqueta",
+            "url": url,
+            "plate": plate,
+            "snippet": _clean(fragment)[:300],
+        },
     )
 
 
