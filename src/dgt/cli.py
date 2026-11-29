@@ -16,7 +16,7 @@ from typing import Annotated, Any, NoReturn
 
 import typer
 
-from . import config, geo, sources
+from . import config, doctor, geo, sources, views
 from .cache import Cache
 from .errors import (
     DgtError,
@@ -28,6 +28,7 @@ from .http import Fetcher
 from .normalize import clamp_limit
 from .output import render, render_error
 from .providers import camaras, cargadores, etiqueta, incidencias, paneles, radares, ubicaciones
+from .providers import cerca as cerca_provider
 from .providers import viaje as viaje_provider
 from .providers import watch as watch_provider
 from .providers import zbe as zbe_provider
@@ -35,8 +36,9 @@ from .providers import zbe as zbe_provider
 app = typer.Typer(
     name="dgt",
     help="Datos públicos de la DGT: etiqueta ambiental, tráfico, cámaras, paneles, radares y ZBE. Salida JSON.",
-    no_args_is_help=True,
-    add_completion=False,
+    no_args_is_help=False,
+    add_completion=True,
+    invoke_without_command=True,
     pretty_exceptions_enable=False,
 )
 cache_app = typer.Typer(help="Consulta y limpia la cache local.", no_args_is_help=True)
@@ -49,6 +51,9 @@ class State:
     refresh: bool = False
     offline: bool = False
     timeout: float = config.TIMEOUT_SECONDS
+    output_format: str = "json"
+    fields: str | None = None
+    color: bool = True
     _fetcher: Fetcher | None = field(default=None, repr=False)
 
     @property
@@ -68,10 +73,20 @@ def _fail(error: DgtError) -> NoReturn:
     raise typer.Exit(error.exit_code)
 
 
-def _emit(produce: Callable[[], Any]) -> Any:
+def _emit(
+    produce: Callable[[], Any],
+    state: State | None = None,
+    fmt: str | None = None,
+    fields: str | None = None,
+) -> Any:
     try:
         payload = produce()
-        text = render(payload)
+        text = views.render_payload(
+            payload,
+            fmt or (state.output_format if state else "json"),
+            fields or (state.fields if state else None),
+            color=(state.color if state else None),
+        )
     except (typer.Exit, typer.Abort):
         raise
     except DgtError as error:
@@ -135,18 +150,39 @@ def _root(
         float | None,
         typer.Option("--timeout", help="Timeout HTTP en segundos."),
     ] = None,
+    output_format: Annotated[
+        str | None,
+        typer.Option("--format", help="json (defecto), table o text."),
+    ] = None,
+    fields: Annotated[
+        str | None,
+        typer.Option("--fields", help="Columnas para --format table, separadas por comas."),
+    ] = None,
+    no_color: Annotated[
+        bool,
+        typer.Option("--no-color", help="Sin color en las tablas."),
+    ] = False,
     version: Annotated[
         bool,
         typer.Option("--version", callback=_print_version, is_eager=True, help="Muestra la versión."),
     ] = False,
 ) -> None:
+    if output_format is not None and output_format not in ("json", "table", "text"):
+        _fail(UsageError("--format debe ser json, table o text"))
     directory = (cache_dir or config.default_cache_dir()).expanduser()
-    ctx.obj = State(
+    state = State(
         cache=Cache(directory),
         refresh=refresh,
         offline=offline,
         timeout=timeout or config.TIMEOUT_SECONDS,
+        output_format=output_format or "json",
+        fields=fields,
+        color=not no_color,
     )
+    ctx.obj = state
+    if ctx.invoked_subcommand is None:
+        typer.echo(views.dashboard(state))
+        raise typer.Exit()
 
 
 # ---------------------------------------------------------------------- etiqueta
@@ -201,8 +237,11 @@ def etiqueta_cmd(
         typer.Option("--workers", help=f"Consultas simultáneas en lote (1-{config.MAX_WORKERS})."),
     ] = config.DEFAULT_WORKERS,
     output_format: Annotated[
-        str, typer.Option("--format", help="json (por defecto) o csv.")
-    ] = "json",
+        str | None, typer.Option("--format", help="json (defecto), csv, table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
     out: Annotated[
         Path | None, typer.Option("--out", help="Escribe el resultado en este fichero.")
     ] = None,
@@ -212,36 +251,37 @@ def etiqueta_cmd(
         _fail(UsageError("usa una matrícula o --file, no ambos"))
     if not matricula and not file:
         _fail(UsageError("indica una matrícula o --file"))
-    if output_format not in ("json", "csv"):
-        _fail(UsageError("--format debe ser json o csv"))
     state = _state(ctx)
+    fmt = output_format or state.output_format
+    if fmt not in ("json", "csv", "table", "text"):
+        _fail(UsageError("--format debe ser json, csv, table o text"))
 
     if file:
         plates = _check(lambda: _read_plates(file.expanduser()))
         payload = _produce(
             lambda: etiqueta.fetch_many(state.fetcher, plates, workers=workers)
         )
-        if output_format == "csv":
+        if fmt == "csv":
             text = etiqueta.to_csv(payload)
-            if out:
-                _write(out, text)
-                typer.echo(render({"written": str(out), "count": payload["count"]}))
-            else:
-                typer.echo(text, nl=False)
         else:
-            if out:
-                _write(out, render(payload) + "\n")
-                typer.echo(render({"written": str(out), "count": payload["count"]}))
-            else:
-                typer.echo(render(payload))
+            text = views.render_payload(payload, fmt, fields, color=state.color)
+        if out:
+            _write(out, text if text.endswith("\n") else text + "\n")
+            typer.echo(render({"written": str(out), "count": payload["count"]}))
+        else:
+            typer.echo(text, nl=not text.endswith("\n"))
         return
 
     payload = _produce(lambda: etiqueta.fetch(state.fetcher, matricula or ""))
+    if fmt == "csv":
+        text = etiqueta.to_csv({"results": [payload], "count": 1})
+    else:
+        text = views.render_payload(payload, fmt, fields, color=state.color)
     if out:
-        _write(out, render(payload) + "\n")
+        _write(out, text if text.endswith("\n") else text + "\n")
         typer.echo(render({"written": str(out), "count": 1}))
     else:
-        typer.echo(render(payload))
+        typer.echo(text, nl=not text.endswith("\n"))
 
 
 def _write(path: Path, text: str) -> None:
@@ -273,8 +313,31 @@ def incidencias_cmd(
         bool,
         typer.Option("--incluir-v16", help="Incluye también las señales V16 y las grúas."),
     ] = False,
+    fuente: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--fuente",
+            help="dgt (defecto), sct, gv o todas. Repetible o separado por comas.",
+        ),
+    ] = None,
+    desde: Annotated[
+        str | None,
+        typer.Option("--desde", help="Solo desde: 30m, 2h, 1d o fecha ISO."),
+    ] = None,
+    activas: Annotated[
+        bool, typer.Option("--activas", help="Solo incidencias con estado activo.")
+    ] = False,
+    texto: Annotated[
+        str | None, typer.Option("--texto", help="Busca en descripción, vía, municipio o causa.")
+    ] = None,
     limit: Annotated[
         int | None, typer.Option("--limit", help="Máximo de incidencias a devolver.")
+    ] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
     ] = None,
 ) -> None:
     """Accidentes, obras, retenciones, cortes y meteorología en tiempo real."""
@@ -284,16 +347,29 @@ def incidencias_cmd(
         if limit is not None
         else None
     )
+    keys = _sources(fuente)
+    since = _check(lambda: incidencias.parse_since(desde))
 
     def operation() -> dict[str, Any]:
-        items, source = incidencias.fetch(state.fetcher)
+        if len(keys) == 1:
+            items, source = incidencias.fetch_source(state.fetcher, keys[0])
+            refs = [source]
+        else:
+            items, refs = incidencias.fetch_many(state.fetcher, keys)
         kinds = {"normal", "v16", "grua"} if incluir_v16 else {"normal"}
         selected = incidencias.filter_items(
-            items, provincia=provincia, carretera=carretera, tipo=tipo, kinds=kinds
+            items,
+            provincia=provincia,
+            carretera=carretera,
+            tipo=tipo,
+            kinds=kinds,
+            since=since,
+            active_only=activas,
+            text=texto,
         )
         if maximum:
             selected = selected[:maximum]
-        return {
+        payload: dict[str, Any] = {
             "incidents": selected,
             "count": len(selected),
             "counts_by_category": incidencias.counts(selected),
@@ -302,11 +378,36 @@ def incidencias_cmd(
                 "carretera": carretera,
                 "tipo": tipo,
                 "incluir_v16": incluir_v16,
+                "fuente": keys,
+                "desde": desde,
+                "activas": activas,
+                "texto": texto,
             },
-            "source": source,
+            "sources": refs,
         }
+        if len(refs) == 1:
+            payload["source"] = refs[0]
+        return payload
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
+
+
+def _sources(values: list[str] | None) -> list[str]:
+    raw = values or ["dgt"]
+    keys: list[str] = []
+    for value in raw:
+        for part in str(value).split(","):
+            key = part.strip().casefold()
+            if key == "todas":
+                for item in ("dgt", "sct", "gv"):
+                    if item not in keys:
+                        keys.append(item)
+                continue
+            if key not in incidencias.SOURCE_KEYS:
+                _fail(UsageError("--fuente debe ser dgt, sct, gv o todas"))
+            if key not in keys:
+                keys.append(key)
+    return keys
 
 
 @app.command()
@@ -314,6 +415,13 @@ def v16(
     ctx: typer.Context,
     provincia: Annotated[str | None, typer.Option("--provincia")] = None,
     carretera: Annotated[str | None, typer.Option("--carretera")] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+
 ) -> None:
     """Vehículos parados con la baliza V16 encendida (registros V16_ del feed DATEX)."""
     state = _state(ctx)
@@ -330,7 +438,7 @@ def v16(
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 @app.command()
@@ -338,6 +446,13 @@ def asistencia(
     ctx: typer.Context,
     provincia: Annotated[str | None, typer.Option("--provincia")] = None,
     carretera: Annotated[str | None, typer.Option("--carretera")] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+
 ) -> None:
     """Vehículos de asistencia en carretera (grúas, registros GRU_ del feed DATEX)."""
     state = _state(ctx)
@@ -354,7 +469,7 @@ def asistencia(
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 @app.command("camaras")
@@ -363,6 +478,18 @@ def camaras_cmd(
     carretera: Annotated[str | None, typer.Option("--carretera")] = None,
     provincia: Annotated[str | None, typer.Option("--provincia")] = None,
     limit: Annotated[int | None, typer.Option("--limit")] = None,
+    download: Annotated[
+        Path | None, typer.Option("--download", help="Guarda las imágenes en este directorio.")
+    ] = None,
+    overwrite: Annotated[
+        bool, typer.Option("--overwrite", help="Sobrescribe imágenes ya descargadas.")
+    ] = False,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
 ) -> None:
     """Cámaras de la DGT con el enlace a la imagen actual."""
     state = _state(ctx)
@@ -375,16 +502,47 @@ def camaras_cmd(
     def operation() -> dict[str, Any]:
         items, source = camaras.fetch(state.fetcher)
         selected = camaras.filter_items(
-            items, carretera=carretera, provincia=provincia, limit=maximum
+            items,
+            carretera=carretera,
+            provincia=provincia,
+            limit=maximum or (10 if download else None),
         )
+        if download is None:
+            return {
+                "cameras": selected,
+                "count": len(selected),
+                "filters": {"carretera": carretera, "provincia": provincia},
+                "source": source,
+            }
+        directory = download.expanduser()
+        saved = []
+        skipped = []
+        errors = []
+        for item in selected:
+            url = item.get("image_url")
+            if not url:
+                continue
+            target = directory / f"camara_{item.get('id') or 'sin-id'}.jpg"
+            if target.exists() and not overwrite:
+                skipped.append(str(target))
+                continue
+            try:
+                size = state.fetcher.download_binary(str(url), target)
+                saved.append({"id": item.get("id"), "path": str(target), "bytes": size})
+            except DgtError as error:
+                errors.append(
+                    {"id": item.get("id"), "url": url, "error": error.to_payload()["error"]}
+                )
         return {
-            "cameras": selected,
-            "count": len(selected),
-            "filters": {"carretera": carretera, "provincia": provincia},
+            "directory": str(directory),
+            "saved": saved,
+            "skipped": skipped,
+            "errors": errors,
+            "count": len(saved),
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 @app.command("paneles")
@@ -393,6 +551,13 @@ def paneles_cmd(
     carretera: Annotated[str | None, typer.Option("--carretera")] = None,
     provincia: Annotated[str | None, typer.Option("--provincia")] = None,
     limit: Annotated[int | None, typer.Option("--limit")] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+
 ) -> None:
     """Lo que dicen ahora los paneles luminosos, con su ubicación."""
     state = _state(ctx)
@@ -414,7 +579,7 @@ def paneles_cmd(
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 # ---------------------------------------------------------------------- red fija
@@ -428,6 +593,13 @@ def radares_cmd(
     tipo: Annotated[
         str | None, typer.Option("--tipo", help="cinemometro (fijo) o velocidad-media (CVM).")
     ] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+
 ) -> None:
     """Radares fijos y tramos de velocidad media."""
     state = _state(ctx)
@@ -445,7 +617,7 @@ def radares_cmd(
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 @app.command("tramos-motos")
@@ -453,6 +625,13 @@ def tramos_motos_cmd(
     ctx: typer.Context,
     provincia: Annotated[str | None, typer.Option("--provincia")] = None,
     carretera: Annotated[str | None, typer.Option("--carretera")] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+
 ) -> None:
     """Tramos de alto riesgo para motoristas."""
     state = _state(ctx)
@@ -469,7 +648,7 @@ def tramos_motos_cmd(
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 @app.command()
@@ -480,6 +659,13 @@ def camino(
     ] = None,
     provincia: Annotated[str | None, typer.Option("--provincia")] = None,
     carretera: Annotated[str | None, typer.Option("--carretera")] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+
 ) -> None:
     """Cruces peligrosos del Camino de Santiago."""
     state = _state(ctx)
@@ -496,7 +682,7 @@ def camino(
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 @app.command("cargadores")
@@ -513,6 +699,19 @@ def cargadores_cmd(
     conector: Annotated[
         str | None, typer.Option("--conector", help="CCS, Type 2, CHAdeMO…")
     ] = None,
+    operador: Annotated[
+        str | None, typer.Option("--operador", help="Filtra por operador o nombre.")
+    ] = None,
+    min_connectors: Annotated[
+        int | None, typer.Option("--min-conectores", help="Mínimo de conectores.")
+    ] = None,
+    abierto: Annotated[
+        bool, typer.Option("--abierto-ahora", help="Solo los que están abiertos ahora.")
+    ] = False,
+    sin_horario: Annotated[
+        bool,
+        typer.Option("--incluir-sin-horario", help="Con --abierto-ahora, incluye horario desconocido."),
+    ] = False,
     radio: Annotated[
         float, typer.Option("--radio", help="Radio en km cuando --cerca es 'lat,lon'.")
     ] = 10.0,
@@ -520,6 +719,13 @@ def cargadores_cmd(
     all_items: Annotated[
         bool, typer.Option("--all", help="Devuelve todos los resultados (puede ser grande).")
     ] = False,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+
 ) -> None:
     """Puntos de recarga para coches eléctricos."""
     state = _state(ctx)
@@ -533,6 +739,10 @@ def cargadores_cmd(
             provincia=provincia,
             potencia=minimum,
             conector=conector,
+            operador=operador,
+            min_connectors=min_connectors,
+            open_now=abierto,
+            include_unknown_hours=sin_horario,
             radius_km=radio,
             limit=None if all_items else clamp_limit(limit, default=20),
         )
@@ -545,12 +755,15 @@ def cargadores_cmd(
                 "provincia": provincia,
                 "potencia_min_kw": minimum,
                 "conector": conector,
+                "operador": operador,
+                "min_conectores": min_connectors,
+                "abierto_ahora": abierto,
                 "radio_km": radio if cerca else None,
             },
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 # ---------------------------------------------------------------------- ZBE
@@ -561,7 +774,7 @@ def _public_zone(zone: dict[str, Any], include_geometry: bool) -> dict[str, Any]
     payload = {
         key: value
         for key, value in zone.items()
-        if key not in {"polygons", "rules"}
+        if key not in {"polygons", "rules", "city_slug"}
     }
     payload["polygon_count"] = len(polygons)
     payload["bbox"] = geo.bbox(polygons)
@@ -584,15 +797,27 @@ def zbe_cmd(
     list_cities: Annotated[
         bool, typer.Option("--list", help="Lista las ciudades con ZBE publicada.")
     ] = False,
+    todas: Annotated[
+        bool, typer.Option("--todas", help="Compara las reglas de todas las ciudades (lento).")
+    ] = False,
+    limit: Annotated[
+        int | None, typer.Option("--limit", help="Con --todas, limita el número de ciudades.")
+    ] = None,
     zona: Annotated[str | None, typer.Option("--zona", help="Filtra por nombre de zona.")] = None,
     geometry: Annotated[
         bool, typer.Option("--geometry", help="Incluye los polígonos completos.")
     ] = False,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
 ) -> None:
     """Zonas de Bajas Emisiones y sus reglas publicadas."""
     state = _state(ctx)
     if list_cities:
-        def operation() -> dict[str, Any]:
+        def list_operation() -> dict[str, Any]:
             slugs = zbe_provider.index(state.fetcher)
             cities = [{"slug": slug, "name": _city_name(slug)} for slug in slugs]
             return {
@@ -601,7 +826,20 @@ def zbe_cmd(
                 "source": {"name": "NAP DGT - ZBE", "url": sources.source("zbe_index").url},
             }
 
-        _emit(operation)
+        _emit(list_operation, state, output_format, fields)
+        return
+    if todas:
+        city_limit = (
+            _check(lambda: clamp_limit(limit, default=46, maximum=46))
+            if limit is not None
+            else None
+        )
+        _emit(
+            lambda: zbe_provider.all_cities(state.fetcher, limit=city_limit),
+            state,
+            output_format,
+            fields,
+        )
         return
     if not ciudad:
         _fail(UsageError("indica una ciudad o usa --list"))
@@ -627,7 +865,7 @@ def zbe_cmd(
             "source": source,
         }
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 def _city_name(slug: str) -> str:
@@ -654,6 +892,12 @@ def puedo_entrar_cmd(
         str | None,
         typer.Option("--at", help="Fecha/hora ISO para evaluar el horario (por defecto, ahora)."),
     ] = None,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
 ) -> None:
     """Junta la etiqueta del vehículo con las reglas de la ZBE y responde sí, no o depende."""
     if not ciudad:
@@ -677,7 +921,7 @@ def puedo_entrar_cmd(
             longitude=lon,
         )
 
-    _emit(operation)
+    _emit(operation, state, output_format, fields)
 
 
 def _parse_at(value: str | None) -> datetime | None:
@@ -702,10 +946,58 @@ def viaje(
         list[str],
         typer.Option("--ruta", help="Carreteras separadas por comas. Repetible."),
     ],
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
 ) -> None:
     """Incidencias, obras, V16, grúas, radares, cámaras y paneles de toda la ruta."""
     state = _state(ctx)
-    _emit(lambda: viaje_provider.build(state.fetcher, ruta))
+    _emit(lambda: viaje_provider.build(state.fetcher, ruta), state, output_format, fields)
+
+
+@app.command("cerca")
+def cerca_cmd(
+    ctx: typer.Context,
+    lat: Annotated[float | None, typer.Option("--lat", help="Latitud del centro.")] = None,
+    lon: Annotated[float | None, typer.Option("--lon", help="Longitud del centro.")] = None,
+    punto: Annotated[
+        str | None, typer.Option("--cerca", help="Centro como 'lat,lon'.")
+    ] = None,
+    radio: Annotated[float, typer.Option("--radio", help="Radio en km.")] = 2.0,
+    tipo: Annotated[
+        str | None, typer.Option("--tipo", help="Filtra incidencias por tipo.")
+    ] = None,
+    limit: Annotated[int, typer.Option("--limit", help="Máximo por sección.")] = 20,
+    sin_cargadores: Annotated[
+        bool, typer.Option("--sin-cargadores", help="No consulta el fichero de cargadores.")
+    ] = False,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+) -> None:
+    """Incidencias, cámaras, radares y cargadores alrededor de un punto."""
+    state = _state(ctx)
+    center = _check(lambda: cerca_provider.resolve_center(punto, lat, lon))
+    _emit(
+        lambda: cerca_provider.build(
+            state.fetcher,
+            lat=center[0],
+            lon=center[1],
+            radius_km=radio,
+            tipo=tipo,
+            limit=limit,
+            include_chargers=not sin_cargadores,
+        ),
+        state,
+        output_format,
+        fields,
+    )
 
 
 @app.command()
@@ -749,6 +1041,27 @@ def watch(
 # ---------------------------------------------------------------------- administración
 
 
+@app.command("doctor")
+def doctor_cmd(
+    ctx: typer.Context,
+    check: Annotated[
+        bool, typer.Option("--check", help="Comprueba también que las fuentes responden.")
+    ] = False,
+    full: Annotated[
+        bool, typer.Option("--full", help="Incluye el fichero grande de cargadores.")
+    ] = False,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
+) -> None:
+    """Comprueba la instalación, la cache y, opcionalmente, las fuentes."""
+    state = _state(ctx)
+    _emit(lambda: doctor.run(state, check=check, full=full), state, output_format, fields)
+
+
 @app.command("sources")
 def sources_cmd(
     ctx: typer.Context,
@@ -758,12 +1071,23 @@ def sources_cmd(
     full: Annotated[
         bool, typer.Option("--full", help="Incluye también el fichero grande de cargadores.")
     ] = False,
+    output_format: Annotated[
+        str | None, typer.Option("--format", help="json (defecto), table o text.")
+    ] = None,
+    fields: Annotated[
+        str | None, typer.Option("--fields", help="Columnas para --format table.")
+    ] = None,
 ) -> None:
     """Lista las fuentes, sus URLs y su estado."""
     state = _state(ctx)
     listing = sources.describe()
+    fmt = output_format or state.output_format
     if not check:
-        typer.echo(render({"sources": listing, "count": len(listing)}))
+        typer.echo(
+            views.render_payload(
+                {"sources": listing, "count": len(listing)}, fmt, fields, color=state.color
+            )
+        )
         return
 
     results = []
@@ -774,7 +1098,7 @@ def sources_cmd(
             continue
         try:
             fetched = state.fetcher.get(
-                str(item["url"]), source=key, ttl=int(item["ttl_seconds"])
+                str(item["url"]), source=key, ttl=int(str(item["ttl_seconds"]))
             )
             results.append(
                 {
@@ -788,7 +1112,14 @@ def sources_cmd(
         except DgtError as error:
             results.append({**item, "ok": False, "error": error.to_payload()["error"]})
     ok = all(item.get("ok") is not False for item in results)
-    typer.echo(render({"sources": results, "count": len(results), "ok": ok}))
+    typer.echo(
+        views.render_payload(
+            {"sources": results, "count": len(results), "ok": ok},
+            fmt,
+            fields,
+            color=state.color,
+        )
+    )
 
 
 @cache_app.command("info")

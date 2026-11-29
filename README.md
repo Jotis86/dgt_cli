@@ -17,6 +17,7 @@ Todo sale de fuentes abiertas: la Sede Electrónica de la DGT y el Punto de Acce
 | `dgt etiqueta --file matriculas.csv` | Consulta en lote con salida JSON o CSV |
 | `dgt incidencias --provincia pontevedra` | Accidentes, obras, retenciones, cortes, meteorología |
 | `dgt incidencias --carretera AP-9 --tipo obras` | Filtra por vía y tipo |
+| `dgt incidencias --fuente todas` | DGT + Servei Català + Gobierno Vasco |
 | `dgt v16 --provincia ourense` | Vehículos parados con la baliza V16 |
 | `dgt asistencia --provincia pontevedra` | Grúas de asistencia en carretera |
 | `dgt camaras --carretera A-52` | Cámaras con el enlace a la imagen actual |
@@ -29,6 +30,8 @@ Todo sale de fuentes abiertas: la Sede Electrónica de la DGT y el Punto de Acce
 | `dgt puedo-entrar 1234ABC --ciudad madrid` | Etiqueta + reglas ZBE: sí, no o depende |
 | `dgt viaje --ruta AP-9,A-52,A-6` | Incidencias, obras, radares, cámaras y paneles de la ruta |
 | `dgt watch --carretera AP-9` | Avisa de incidencias nuevas en tu trayecto |
+| `dgt cerca --lat 40.41 --lon -3.70 --radio 2` | Incidencias, cámaras, radares y cargadores alrededor de un punto |
+| `dgt doctor` | Comprueba instalación, cache y fuentes |
 | `dgt sources --check` | Estado de todas las fuentes |
 | `dgt mcp` | Servidor MCP para agentes (extra `[mcp]`) |
 
@@ -41,13 +44,30 @@ uv tool install dgt-cli
 dgt --version
 ```
 
-Desde el repositorio:
+Desde el repositorio, sin scripts, para tener `dgt` en la terminal:
 
 ```bash
 git clone https://github.com/Jotis86/dgt_cli.git
 cd dgt_cli
-./scripts/sync.sh
-./scripts/run.sh --help
+uv tool install .
+which dgt          # ~/.local/bin/dgt
+dgt --version
+dgt doctor
+```
+
+Para actualizar tras cambiar el código:
+
+```bash
+uv tool install --force .
+```
+
+`scripts/run.sh` sigue existiendo solo para desarrollo y CI. No hace falta para usar el CLI.
+
+Autocompletado opcional:
+
+```bash
+dgt --install-completion
+exec zsh
 ```
 
 Para desarrollo, `scripts/run.sh` pone `src/` en `PYTHONPATH` y evita el problema de macOS con
@@ -79,6 +99,18 @@ Opciones globales:
 - `--refresh`: ignora la cache y vuelve a descargar.
 - `--offline`: no hace red; usa la cache aunque esté caducada.
 - `--timeout SEGUNDOS`.
+- `--format json|table|text`: salida para máquinas (defecto) o para leer a mano.
+- `--fields vía,km`: columnas de la tabla.
+- `--no-color`: sin color en las tablas.
+
+Sin argumentos, `dgt` muestra un panel con la versión, la cache y ejemplos:
+
+```bash
+dgt
+```
+
+`dgt doctor` comprueba Python, si `dgt` está en el PATH, la cache, la versión y el commit. Con
+`--check` valida también las fuentes (y con `--full` incluye los 84 MB de cargadores).
 
 ### Etiqueta ambiental
 
@@ -90,6 +122,8 @@ dgt etiqueta --file flota.csv --format csv --out etiquetas.csv
 
 `--file` espera un CSV con una columna `matricula` (o `matrícula`, `plate`, `placa`) o, si no hay
 cabecera, la primera columna. Se aceptan separadores `,`, `;` y tabulador.
+
+---
 
 ```json
 {
@@ -120,6 +154,9 @@ El feed `SituationPublication` trae las incidencias normales y también los regi
 Tipos de `--tipo`: `accidente`, `obras`, `retencion`, `restriccion`, `obstaculo`,
 `meteorologia`, `otro`.
 
+Filtros temporales y de texto: `--desde 30m|2h|1d|ISO`, `--activas` y `--texto`. `--fuente`
+acepta `dgt` (defecto), `sct`, `gv` o `todas`; cada incidencia lleva su `source_key`.
+
 ```json
 {
   "incidents": [
@@ -149,8 +186,9 @@ Tipos de `--tipo`: `accidente`, `obras`, `retencion`, `restriccion`, `obstaculo`
 
 ### Cámaras y paneles
 
-Las cámaras devuelven `image_url` (JPG en `etraffic.dgt.es`). Los paneles se unen por id con su
-ubicación y devuelven `messages[]` con `text`, `pictograms` y `last_set`.
+Las cámaras devuelven `image_url` (JPG en `etraffic.dgt.es`). `--download DIR` guarda las imágenes
+como `camara_<id>.jpg`; las existentes se saltan salvo con `--overwrite`. Los paneles se unen por
+id con su ubicación y devuelven `messages[]` con `text`, `pictograms` y `last_set`.
 
 ### Radares, motos y Camino
 
@@ -166,13 +204,19 @@ normalizado; las siguientes son instantáneas. Se refresca cada 7 días.
 ```bash
 dgt cargadores --cerca Vigo --potencia 50
 dgt cargadores --cerca "41.65,-0.88" --radio 5 --conector CCS
+dgt cargadores --provincia Pontevedra --operador Iberdrola --min-conectores 2
+dgt cargadores --cerca Madrid --abierto-ahora --incluir-sin-horario
 dgt cargadores --provincia Pontevedra --all
 ```
+
+`--abierto-ahora` interpreta el horario textual del feed; si no se puede interpretar, el cargador
+queda fuera salvo que pases `--incluir-sin-horario`.
 
 ### ZBE y `puedo-entrar`
 
 `dgt zbe <ciudad>` lee el XML DATEX de la ciudad (46 publicadas). `puedo-entrar` cruza la etiqueta
-del vehículo con las reglas publicadas.
+del vehículo con las reglas publicadas. `dgt zbe --todas` compara las reglas de todas las ciudades
+(la primera pasada descarga bastantes MB; usa `--limit` para probar).
 
 ```json
 {
@@ -212,6 +256,11 @@ El NAP usa `negate` de forma inconsistente entre ayuntamientos. El CLI aplica un
 (negar «sin distintivo» se interpreta como prohibirlo; negar etiquetas limpias como una lista de
 excepción) y marca esas reglas con `label_inference: "heuristic"` y un aviso en `warnings`.
 
+Además hay **fichas curadas** para Madrid, Barcelona, Valencia, Bilbao y Sevilla Cartuja, con
+`confidence`, `note`, `reviewed_at` y URL oficial. Zaragoza no publica ZBE en el NAP: el comando
+lo dice en vez de inventar una regla. Los horarios `L`/`F` se evalúan con un calendario de
+festivos nacionales y locales; si una ciudad no tiene festivos locales cargados, se avisa.
+
 ### Viaje y vigilancia
 
 ```bash
@@ -230,6 +279,8 @@ POST JSON. `--once` es para cron.
 
 - TTL: incidencias/paneles/V16 60 s; cámaras 10 min; radares/motos/camino/ZBE 24 h; etiqueta 24 h;
   cargadores 7 días.
+- El índice de cargadores se guarda aparte en gzip; el XML original se conserva porque se parsea
+  en streaming. `dgt cache clear --source cargadores` lo borra.
 - Gzip automático: incidencias baja de 3,4 MB a ~114 KB.
 - Escritura atómica y lock para que dos comandos no se pisen.
 - `dgt cache info` y `dgt cache clear [--source]`.
@@ -247,6 +298,15 @@ POST JSON. `--once` es para cron.
 | 7 | `api_changed` | El formato de la fuente cambió |
 
 `puedo-entrar` responde `"no"` con código 0: es una respuesta válida, no un fallo.
+
+### Cerca de un punto
+
+```bash
+dgt cerca --lat 43.36 --lon -8.40 --radio 3
+dgt cerca --cerca "41.65,-0.88" --radio 2 --tipo obras --sin-cargadores
+```
+
+Devuelve incidencias, cámaras, radares y cargadores con `distance_km`, ordenados por distancia.
 
 ## Agentes y MCP
 
@@ -311,8 +371,9 @@ uv run --no-sync pytest
 DGT_LIVE=1 uv run --no-sync pytest -m live
 ```
 
-Tests offline con fixtures recortados. Los live solo comprueban que las fuentes responden y que
-el esquema mínimo sigue ahí; nunca comparan contenido variable.
+Tests offline con fixtures recortados; `mypy` sobre `src/dgt` y cobertura mínima del 85 %. Los
+live solo comprueban que las fuentes responden y que el esquema mínimo sigue ahí; nunca comparan
+contenido variable.
 
 ## Datos y atribución
 

@@ -7,9 +7,12 @@ guarda un índice normalizado para que las siguientes consultas sean instantáne
 from __future__ import annotations
 
 import io
+import re
+from datetime import datetime, time
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
+from zoneinfo import ZoneInfo
 
 from .. import sources
 from ..datex import (
@@ -24,6 +27,21 @@ from ..datex import (
 from ..errors import ApiChangedError, UsageError
 from ..http import Fetcher
 from ..normalize import haversine_km, norm_text, parse_latlon, province_matches
+
+MADRID_TZ = ZoneInfo("Europe/Madrid")
+DAYS = {
+    "lunes": 0,
+    "martes": 1,
+    "miercoles": 2,
+    "miércoles": 2,
+    "jueves": 3,
+    "viernes": 4,
+    "sabado": 5,
+    "sábado": 5,
+    "domingo": 6,
+}
+_DAY_BLOCK = re.compile(r"([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)\s*\(([^)]*)\)")
+_RANGE = re.compile(r"(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})")
 
 CONNECTOR_NAMES = {
     "iec62196t2combo": "CCS",
@@ -47,26 +65,28 @@ def _power_kw(value: str | None) -> float | None:
 
 
 def _address(site: ET.Element) -> dict[str, str | None]:
-    lines = []
-    for line in descendants(site, "addressLine"):
-        for item in values(first_descendant(line, "text")):
-            lines.append(item.strip())
+    lines: list[str] = []
+    for address_line in descendants(site, "addressLine"):
+        for value in values(first_descendant(address_line, "text")):
+            lines.append(value.strip())
     fields: dict[str, str | None] = {
         "address": None,
         "municipality": None,
         "province": None,
         "community": None,
     }
-    for line in lines:
-        lowered = line.casefold()
+    for text_line in lines:
+        lowered = text_line.casefold()
         if lowered.startswith("dirección:") or lowered.startswith("direccion:"):
-            fields["address"] = line.split(":", 1)[1].strip()
+            fields["address"] = text_line.split(":", 1)[1].strip()
         elif lowered.startswith("municipio:"):
-            fields["municipality"] = line.split(":", 1)[1].strip()
+            fields["municipality"] = text_line.split(":", 1)[1].strip()
         elif lowered.startswith("provincia:"):
-            fields["province"] = line.split(":", 1)[1].strip()
-        elif lowered.startswith("comunidad autónoma:") or lowered.startswith("comunidad autonoma:"):
-            fields["community"] = line.split(":", 1)[1].strip()
+            fields["province"] = text_line.split(":", 1)[1].strip()
+        elif lowered.startswith("comunidad autónoma:") or lowered.startswith(
+            "comunidad autonoma:"
+        ):
+            fields["community"] = text_line.split(":", 1)[1].strip()
     if fields["address"] is None and lines:
         fields["address"] = lines[0]
     fields["postcode"] = text_of(site, "postcode")
@@ -194,6 +214,10 @@ def filter_items(
     provincia: str | None = None,
     potencia: float | None = None,
     conector: str | None = None,
+    operador: str | None = None,
+    min_connectors: int | None = None,
+    open_now: bool = False,
+    include_unknown_hours: bool = False,
     radius_km: float = 10.0,
     limit: int | None = 20,
 ) -> list[dict[str, Any]]:
@@ -211,6 +235,18 @@ def filter_items(
             continue
         if not _connector_matches(item, conector):
             continue
+        if operador and norm_text(operador) not in norm_text(
+            f"{item.get('operator') or ''} {item.get('name') or ''}"
+        ):
+            continue
+        if min_connectors is not None and (item.get("connector_count") or 0) < min_connectors:
+            continue
+        if open_now:
+            opened = is_open_now(item)
+            if opened is None and not include_unknown_hours:
+                continue
+            if opened is False:
+                continue
         distance = None
         if coordinates:
             lat, lon = item.get("latitude"), item.get("longitude")
@@ -229,6 +265,8 @@ def filter_items(
             if needle not in haystack:
                 continue
         entry = dict(item)
+        if entry.get("schedule"):
+            entry["is_open_now"] = is_open_now(item)
         if distance is not None:
             entry["distance_km"] = round(distance, 2)
         result.append(entry)
@@ -237,6 +275,41 @@ def filter_items(
     else:
         result.sort(key=lambda item: (-(item.get("max_power_kw") or 0), item.get("name") or ""))
     return result[:limit] if limit else result
+
+
+def parse_schedule(label: str | None) -> dict[int, list[tuple[time, time]]]:
+    if not label:
+        return {}
+    schedule: dict[int, list[tuple[time, time]]] = {}
+    for block in _DAY_BLOCK.finditer(label):
+        day = DAYS.get(block.group(1).casefold())
+        if day is None:
+            continue
+        for start, end in _RANGE.findall(block.group(2)):
+            try:
+                schedule.setdefault(day, []).append(
+                    (time.fromisoformat(start), time.fromisoformat(end))
+                )
+            except ValueError:
+                continue
+    return schedule
+
+
+def is_open_now(item: dict[str, Any], now: datetime | None = None) -> bool | None:
+    schedule = parse_schedule(item.get("schedule"))
+    if not schedule:
+        return None
+    current = (now or datetime.now(MADRID_TZ)).astimezone(MADRID_TZ)
+    ranges = schedule.get(current.weekday(), [])
+    if not ranges:
+        return False
+    clock = current.time().replace(tzinfo=None)
+    for start, end in ranges:
+        if start <= end and start <= clock <= end:
+            return True
+        if start > end and (clock >= start or clock <= end):
+            return True
+    return False
 
 
 def validate_power(value: float | None) -> float | None:

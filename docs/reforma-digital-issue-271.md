@@ -33,6 +33,7 @@ Publicar `dgt mcp` como servidor MCP de solo lectura. Cada comando es una herram
 - `dgt_zbe(ciudad)`
 - `dgt_puedo_entrar(ciudad, plate?, etiqueta?, zona?, lat?, lon?)`
 - `dgt_cargadores(cerca?, potencia?, conector?, limit?)`
+- `dgt_cerca(lat, lon, radio?, tipo?, limit?, incluir_cargadores?)`
 - `dgt_viaje(ruta)`
 
 Todas devuelven JSON y fallan con `{"error": {...}}` sin lanzar excepciones.
@@ -80,7 +81,7 @@ Fuera de alcance:
 
 ## Criterios de aceptación
 
-1. `dgt mcp` arranca por stdio y lista las 13 herramientas.
+1. `dgt mcp` arranca por stdio y lista las 14 herramientas.
 2. Cada herramienta responde con JSON válido y no escribe en disco salvo la cache.
 3. `puedo-entrar` devuelve `si`, `no`, `depende` o `desconocido` con el motivo y el aviso legal.
 4. `dgt sources --check` valida las fuentes y `dgt cache clear` limpia la cache.

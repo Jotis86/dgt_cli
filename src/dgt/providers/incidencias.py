@@ -7,6 +7,7 @@ grúas de asistencia (prefijos V16_ y GRU_ en situationRecordCreationReference).
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
 from xml.etree import ElementTree as ET
 
@@ -23,7 +24,7 @@ from ..datex import (
     to_float,
 )
 from ..http import Fetcher
-from ..normalize import normalize_road, province_matches
+from ..normalize import norm_text, normalize_road, province_key, province_matches
 
 KINDS = ("normal", "v16", "grua")
 
@@ -58,6 +59,17 @@ _CAUSE_CATEGORY = {
     "vehicleObstruction": "obstaculo",
     "infrastructureDamageObstruction": "obstaculo",
     "environmentalObstruction": "obstaculo",
+    # DATEX 1.0 (SCT y Gobierno Vasco) no siempre trae causeType; usa el xsi:type.
+    "Accident": "accidente",
+    "MaintenanceWorks": "obras",
+    "ConstructionWorks": "obras",
+    "Roadworks": "obras",
+    "Obstruction": "obstaculo",
+    "VehicleObstruction": "obstaculo",
+    "AbnormalTraffic": "retencion",
+    "PoorEnvironmentConditions": "meteorologia",
+    "RoadOrCarriagewayOrLaneManagement": "restriccion",
+    "SpeedManagement": "restriccion",
 }
 
 _MANAGEMENT_TAGS = (
@@ -69,6 +81,7 @@ _MANAGEMENT_TAGS = (
     "abnormalTrafficType",
     "generalObstructionType",
     "winterDrivingManagementType",
+    "effectOnRoadLayout",
 )
 
 _DETAIL_TAGS = (
@@ -176,17 +189,26 @@ def parse(root: ET.Element) -> list[dict[str, Any]]:
         kind = _record_kind(creation_ref)
         cause = text_of(record, "causeType")
         xsi = next((v for k, v in record.attrib.items() if k.endswith("type")), None)
+        if not cause and xsi:
+            cause = xsi.split(":")[-1]
         detail_type, detail = _detail(record, cause)
         management_type, management = _management(record)
 
         location = first_descendant(record, "locationReference")
-        road = text_of(location, "roadName")
+        if location is None:
+            location = first_descendant(record, "groupOfLocations")
+        if location is None:
+            location = first_descendant(record, "locationContainedInGroup")
+        road = text_of(location, "roadName") or text_of(location, "roadNumber")
         road_destination = text_of(location, "roadDestination")
         km = to_float(text_of(location, "kilometerPoint"))
-        province = text_of(location, "province")
+        if km is None:
+            distance = to_float(text_of(location, "referencePointDistance"))
+            km = round(distance / 1000, 3) if distance is not None else None
+        province = text_of(location, "province") or text_of(location, "administrativeArea")
         municipality = text_of(location, "municipality")
         community = text_of(location, "autonomousCommunity")
-        direction = text_of(location, "tpegDirection")
+        direction = text_of(location, "tpegDirection") or text_of(location, "directionRelative")
         carriageway = _leaf(location, "carriageway")
         lanes = []
         for lane in descendants(location, "laneUsage") if location is not None else []:
@@ -200,6 +222,9 @@ def parse(root: ET.Element) -> list[dict[str, Any]]:
         started_at = text_of(validity, "overallStartTime")
         ended_at = text_of(validity, "overallEndTime")
 
+        description = _description(location, road_destination)
+        if description is None:
+            description = text_of(location, "referencePointDescription") or text_of(record, "comment")
         item = {
             "id": attr(record, "id"),
             "kind": kind,
@@ -212,7 +237,7 @@ def parse(root: ET.Element) -> list[dict[str, Any]]:
             "management": management,
             "road": road,
             "road_destination": road_destination,
-            "description": _description(location, road_destination),
+            "description": description,
             "km": km,
             "province": province,
             "municipality": municipality,
@@ -233,11 +258,127 @@ def parse(root: ET.Element) -> list[dict[str, Any]]:
     return items
 
 
-def fetch(fetcher: Fetcher) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    source = sources.source("incidencias")
+SOURCE_KEYS = {
+    "dgt": "incidencias",
+    "sct": "sct",
+    "gv": "gv",
+}
+
+
+def fetch_source(
+    fetcher: Fetcher, key: str = "dgt"
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    source_key = SOURCE_KEYS.get(key)
+    if source_key is None:
+        from ..errors import UsageError
+
+        raise UsageError(f"fuente de incidencias no válida: {key!r}; usa dgt, sct o gv")
+    source = sources.source(source_key)
     fetched = fetcher.get(source.url, source=source.key, ttl=source.ttl)
     root = parse_xml(fetched.body, source=source.name)
-    return parse(root), fetched.ref(source.name)
+    items = parse(root)
+    for item in items:
+        item["source_key"] = key
+    return items, fetched.ref(source.name)
+
+
+def fetch(fetcher: Fetcher) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    return fetch_source(fetcher, "dgt")
+
+
+def fetch_many(
+    fetcher: Fetcher, keys: Iterable[str]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    items: list[dict[str, Any]] = []
+    refs: list[dict[str, Any]] = []
+    for key in keys:
+        chunk, ref = fetch_source(fetcher, key)
+        items.extend(chunk)
+        refs.append(ref)
+    return items, refs
+
+
+def parse_since(value: str | None, now: datetime | None = None) -> datetime | None:
+    if not value:
+        return None
+    current = now or datetime.now(timezone.utc).astimezone()
+    match = re.fullmatch(r"(\d+)\s*([mhd])", value.strip().lower())
+    if match:
+        amount = int(match.group(1))
+        unit = match.group(2)
+        delta = {
+            "m": timedelta(minutes=amount),
+            "h": timedelta(hours=amount),
+            "d": timedelta(days=amount),
+        }[unit]
+        return current - delta
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as exc:
+        from ..errors import UsageError
+
+        raise UsageError("--desde admite 30m, 2h, 1d o una fecha ISO 8601") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc).astimezone()
+    return parsed
+
+
+def dedupe(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Une el registro normal y el V16/GRU del mismo punto cuando llegan por separado."""
+    prepared = list(items)
+    preferred: dict[tuple[str, float, str], dict[str, Any]] = {}
+    for item in prepared:
+        if item.get("kind") not in ("v16", "grua"):
+            continue
+        key = _dedupe_key(item)
+        if key is not None:
+            preferred.setdefault(key, item)
+    result: list[dict[str, Any]] = []
+    for item in prepared:
+        if item.get("kind") in ("v16", "grua"):
+            result.append(item)
+            continue
+        key = _dedupe_key(item)
+        match = preferred.get(key) if key is not None else None
+        if match is not None and _close_in_time(item, match):
+            for field, value in item.items():
+                if not match.get(field) and value:
+                    match[field] = value
+            continue
+        result.append(item)
+    return result
+
+
+def _dedupe_key(item: dict[str, Any]) -> tuple[str, float, str] | None:
+    road = item.get("road")
+    km = item.get("km")
+    if not road or not isinstance(km, (int, float)):
+        return None
+    return (
+        normalize_road(str(road)),
+        round(float(km), 3),
+        province_key(str(item.get("province") or "")),
+    )
+
+
+def _parse_time(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc).astimezone()
+    return parsed
+
+
+def _close_in_time(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    left_time = _parse_time(left.get("started_at") or left.get("updated_at"))
+    right_time = _parse_time(right.get("started_at") or right.get("updated_at"))
+    if left_time is None or right_time is None:
+        return True
+    return abs((left_time - right_time).total_seconds()) <= 900
 
 
 def filter_items(
@@ -247,10 +388,14 @@ def filter_items(
     carretera: str | None = None,
     tipo: str | None = None,
     kinds: Iterable[str] | None = None,
+    since: datetime | None = None,
+    active_only: bool = False,
+    text: str | None = None,
 ) -> list[dict[str, Any]]:
     allowed_kinds = set(kinds) if kinds is not None else {"normal"}
     category = normalize_category(tipo)
     wanted_road = normalize_road(carretera) if carretera else None
+    needle = norm_text(text) if text else None
     result = []
     for item in items:
         if item.get("kind") not in allowed_kinds:
@@ -261,6 +406,30 @@ def filter_items(
             continue
         if provincia and not province_matches(item.get("province"), provincia):
             continue
+        if active_only and not item.get("is_active"):
+            continue
+        if since is not None:
+            moment = _parse_time(item.get("started_at") or item.get("updated_at"))
+            if moment is None or moment < since:
+                continue
+        if needle:
+            haystack = norm_text(
+                " ".join(
+                    str(item.get(key) or "")
+                    for key in (
+                        "description",
+                        "road",
+                        "municipality",
+                        "province",
+                        "detail",
+                        "management",
+                        "cause",
+                        "source_key",
+                    )
+                )
+            )
+            if needle not in haystack:
+                continue
         result.append(item)
     result.sort(
         key=lambda item: (

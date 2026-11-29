@@ -1,0 +1,36 @@
+<d2LogicalModel xmlns="http://datex2.eu/schema/1_0/1_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <payloadPublication>
+    <situation id="v1">
+      <situationRecord xsi:type="_0:MaintenanceWorks" id="v1-1">
+        <situationRecordCreationReference>1300103</situationRecordCreationReference>
+        <situationRecordCreationTime>2026-11-29T08:00:00+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-11-29T08:30:00+01:00</situationRecordVersionTime>
+        <validity>
+          <validityStatus>active</validityStatus>
+          <validityTimeSpecification><overallStartTime>2026-11-29T08:00:00+01:00</overallStartTime></validityTimeSpecification>
+        </validity>
+        <groupOfLocations>
+          <locationContainedInGroup xsi:type="_0:Linear">
+            <tpeglinearLocation>
+              <tpegDirection>bothWays</tpegDirection>
+              <to xsi:type="_0:TPEGNonJunctionPoint">
+                <pointCoordinates><latitude>41.5</latitude><longitude>2.1</longitude></pointCoordinates>
+                <name><descriptor><value>BV-4023</value></descriptor><tpegDescriptorType>linkName</tpegDescriptorType></name>
+              </to>
+            </tpeglinearLocation>
+            <referencePointLinear>
+              <referencePointPrimaryLocation>
+                <referencePoint>
+                  <administrativeArea><value>Barcelona</value></administrativeArea>
+                  <roadNumber>BV-4023</roadNumber>
+                  <directionRelative>both</directionRelative>
+                  <referencePointDistance>15000.0</referencePointDistance>
+                </referencePoint>
+              </referencePointPrimaryLocation>
+            </referencePointLinear>
+          </locationContainedInGroup>
+        </groupOfLocations>
+      </situationRecord>
+    </situation>
+  </payloadPublication>
+</d2LogicalModel>

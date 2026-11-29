@@ -31,18 +31,23 @@ código de salida estable.
 | `dgt etiqueta <matrícula>` | `plate`, `found`, `label` (`0`/`ECO`/`C`/`B`/`null`), `label_name`, `message` |
 | `dgt etiqueta --file flota.csv` | `results[]`, `count`, `found_count`, `error_count`, `invalid[]` |
 | `dgt incidencias --provincia <p> --carretera <v> --tipo <t>` | `incidents[]`, `counts_by_category` |
+| `dgt incidencias --fuente todas --desde 2h --texto <texto>` | DGT + SCT + GV, filtros temporales y de texto |
 | `dgt v16 --provincia <p>` | `vehicles[]` con la baliza V16 |
 | `dgt asistencia --provincia <p>` | `vehicles[]` de grúas |
 | `dgt camaras --carretera <v>` | `cameras[]` con `image_url` |
+| `dgt camaras --carretera <v> --download <dir>` | Guarda las imágenes |
 | `dgt paneles --carretera <v>` | `panels[]` con `messages[].text` y pictogramas |
 | `dgt radares --carretera <v> --tipo cinemometro\|velocidad-media` | `radars[]` |
 | `dgt tramos-motos --provincia <p>` | `sections[]` |
 | `dgt camino --tramo <texto>` | `crossings[]` |
-| `dgt cargadores --cerca <lugar\|lat,lon> --potencia <kW> --conector <tipo>` | `chargers[]` |
+| `dgt cargadores --cerca <lugar\|lat,lon> --potencia <kW> --conector <tipo> --abierto-ahora` | `chargers[]` |
 | `dgt zbe --list` | `cities[]` |
 | `dgt zbe <ciudad>` | `zones[]` con reglas y `url` oficial |
+| `dgt zbe --todas` | Compara las reglas de todas las ciudades |
 | `dgt puedo-entrar <matrícula> --ciudad <ciudad>` | `answer` (`si`/`no`/`depende`/`desconocido`), `zones[]`, `disclaimer` |
+| `dgt cerca --lat 40.41 --lon -3.70 --radio 2` | incidencias, cámaras, radares y cargadores alrededor de un punto |
 | `dgt viaje --ruta AP-9,A-52` | `summary` y `roads{}` con incidencias, obras, V16, grúas, radares, cámaras y paneles |
+| `dgt doctor` | comprueba instalación, cache y fuentes |
 | `dgt sources --check` | estado de las fuentes |
 | `dgt cache info` / `dgt cache clear` | cache local |
 | `dgt mcp` | servidor MCP por stdio para agentes |
@@ -51,7 +56,7 @@ Tipos de incidencia: `accidente`, `obras`, `retencion`, `restriccion`, `obstacul
 `meteorologia`, `otro`.
 
 `--etiqueta 0|ECO|C|B|sin` permite usar `puedo-entrar` sin matrícula. `--zona` y `--lat/--lon`
-afinan la ZBE.
+afinan la ZBE. `--format table` y `--fields` son para leer a mano; por defecto usa JSON.
 
 ## Códigos de salida
 
@@ -90,7 +95,13 @@ dgt viaje --ruta AP-9,A-52
 ¿Dónde cargo cerca de Vigo a 50 kW o más?
 
 ```bash
-dgt cargadores --cerca Vigo --potencia 50
+dgt cargadores --cerca Vigo --potencia 50 --abierto-ahora
+```
+
+¿Qué hay alrededor de este punto?
+
+```bash
+dgt cerca --lat 43.36 --lon -8.40 --radio 3
 ```
 
 ¿Qué dice el panel de la AP-9?

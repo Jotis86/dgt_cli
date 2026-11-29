@@ -6,6 +6,7 @@ errores transitorios. Nunca se reintenta un 4xx.
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from dataclasses import dataclass
@@ -262,6 +263,36 @@ class Fetcher:
 
     def get_text(self, url: str, **kwargs: Any) -> Fetched:
         return self.get(url, **kwargs)
+
+    def download_binary(
+        self, url: str, destination: Path, *, timeout: float | None = None
+    ) -> int:
+        """Descarga una imagen u otro binario a destination, sin pasar por la cache."""
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        tmp = destination.with_name(destination.name + ".part")
+        try:
+            _pace(self.pacing)
+            with self._http.stream(
+                "GET", url, timeout=timeout or self.timeout
+            ) as response:
+                status = response.status_code
+                if status in (403, 429):
+                    raise BlockedError(http_status=status, extra={"url": url})
+                if status >= 500:
+                    raise UpstreamError(f"la imagen devolvió HTTP {status}", http_status=status)
+                if status >= 400:
+                    raise UpstreamError(f"la imagen devolvió HTTP {status}", http_status=status)
+                with tmp.open("wb") as handle:
+                    for chunk in response.iter_bytes():
+                        handle.write(chunk)
+            if tmp.stat().st_size == 0:
+                raise UpstreamError("la imagen llegó vacía")
+            os.replace(tmp, destination)
+            return destination.stat().st_size
+        except (httpx.TimeoutException, httpx.HTTPError) as exc:
+            raise UpstreamError("no se pudo descargar la imagen") from exc
+        finally:
+            tmp.unlink(missing_ok=True)
 
     # ------------------------------------------------------------------ ficheros grandes
 

@@ -25,5 +25,6 @@ def test_mcp_registers_all_tools():
         "dgt_zbe",
         "dgt_puedo_entrar",
         "dgt_cargadores",
+        "dgt_cerca",
         "dgt_viaje",
     }

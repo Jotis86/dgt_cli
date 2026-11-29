@@ -30,7 +30,10 @@ comportamiento.
 - `src/dgt/datex.py`: helpers namespace-agnostic. No uses prefijos fijos: conviven DATEX 3.7,
   3.0 y 1.0.
 - `src/dgt/http.py`: cache, gzip, reintentos limitados y errores tipados.
-- `src/dgt/cli.py`: Typer. stdout solo JSON; errores JSON a stderr.
+- `src/dgt/views.py`: tablas/texto/dashboard. El JSON sigue siendo el defecto.
+- `src/dgt/doctor.py`, `holidays.py` y `providers/zbe_overrides.py`: instalación, festivos y
+  fichas curadas de ZBE.
+- `src/dgt/cli.py`: Typer y orquestación. stdout solo JSON por defecto; errores JSON a stderr.
 - `tests/fixtures/`: XML/HTML recortados. Los tests live son opt-in con `DGT_LIVE=1`.
 
 ## Al añadir una fuente
@@ -39,4 +42,12 @@ comportamiento.
 2. Crea el parser con `datex.py` y un filtro puro.
 3. Añade fixture y tests offline.
 4. Documenta el comando en README y en `skills/dgt/SKILL.md`.
-5. Comprueba `dgt sources --check`.
+5. Comprueba `dgt doctor --check` y `dgt sources --check`.
+
+## Calidad
+
+- `./scripts/check.sh` ejecuta ruff, mypy y pytest con cobertura. La cobertura no debe bajar del
+  85 % (el adaptador MCP opcional está excluido).
+- Los tests live (`DGT_LIVE=1 pytest -m live`) comprueban que las fuentes siguen respondiendo y
+  que los campos mínimos no desaparecen.
+- No añadas dependencias pesadas para tablas: `views.py` usa texto y ANSI.

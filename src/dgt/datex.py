@@ -58,7 +58,9 @@ def descendants(elem: ET.Element, name: str) -> Iterator[ET.Element]:
             yield item
 
 
-def first_descendant(elem: ET.Element, name: str) -> ET.Element | None:
+def first_descendant(elem: ET.Element | None, name: str) -> ET.Element | None:
+    if elem is None:
+        return None
     for item in elem.iter():
         if local(item.tag) == name:
             return item

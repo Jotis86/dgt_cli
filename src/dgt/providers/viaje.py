@@ -48,10 +48,15 @@ def build(fetcher: Fetcher, route: Iterable[str]) -> dict[str, Any]:
         "panels": 0,
     }
     for road in roads:
-        normal = incidencias.filter_items(incidents, carretera=road, kinds={"normal"})
+        merged = incidencias.dedupe(
+            incidencias.filter_items(
+                incidents, carretera=road, kinds={"normal", "v16", "grua"}
+            )
+        )
+        normal = [item for item in merged if item.get("kind") == "normal"]
         works = [item for item in normal if item.get("category") == "obras"]
-        v16 = incidencias.filter_items(incidents, carretera=road, kinds={"v16"})
-        gruas = incidencias.filter_items(incidents, carretera=road, kinds={"grua"})
+        v16 = [item for item in merged if item.get("kind") == "v16"]
+        gruas = [item for item in merged if item.get("kind") == "grua"]
         radars = radares.filter_items(radar_items, carretera=road)
         cameras = camaras.filter_items(camera_items, carretera=road)
         panels = paneles.filter_items(panel_items, carretera=road)

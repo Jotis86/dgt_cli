@@ -157,7 +157,9 @@ def run(
 
     while True:
         items, _source = incidencias.fetch(fetcher)
-        selected = incidencias.filter_items(items, carretera=road, kinds={"normal", "v16", "grua"})
+        selected = incidencias.dedupe(
+            incidencias.filter_items(items, carretera=road, kinds={"normal", "v16", "grua"})
+        )
         if needle:
             tokens = [token for token in re.split(r"[\s/\-]+", needle) if len(token) > 2]
             selected = [

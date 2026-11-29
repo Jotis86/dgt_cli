@@ -84,7 +84,7 @@ def parse_current(root: Any) -> list[dict[str, Any]]:
     return panels
 
 
-def fetch(fetcher: Fetcher) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def fetch(fetcher: Fetcher) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     loc_source = sources.source("paneles_localizaciones")
     cur_source = sources.source("paneles_tiempo_real")
     loc_fetched = fetcher.get(loc_source.url, source=loc_source.key, ttl=loc_source.ttl)

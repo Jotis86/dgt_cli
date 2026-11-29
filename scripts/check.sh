@@ -13,4 +13,7 @@ if [ ! -x "$PYTHON" ] || [ ! -x "$RUFF" ]; then
 fi
 
 "$RUFF" check .
+if [ -x "$ROOT/.venv/bin/mypy" ]; then
+    "$ROOT/.venv/bin/mypy" src/dgt
+fi
 "$PYTHON" -m pytest -q --cov=dgt --cov-report=term-missing "$@"

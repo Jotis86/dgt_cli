@@ -20,12 +20,18 @@ CARGADORES = "https://nap.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePubli
 ZBE_INDEX = "https://nap.dgt.es/datex2/v3/dgt/zbe/ControledZonePublication/"
 ZBE_MADRID = ZBE_INDEX + "Madrid.xml"
 ZBE_BARCELONA = ZBE_INDEX + "Barcelona.xml"
+SCT = "https://nap.dgt.es/datex2/sct/SituationPublication/all/content.xml"
+GV = "https://nap.dgt.es/datex2/dt-gv/SituationPublication/all/content.xml"
+MOTOS = "https://nap.dgt.es/datex2/dgt/PredefinedLocationsPublication/tramosriesgomotos/content.xml"
+CAMINO = "https://nap.dgt.es/datex2/dgt/PredefinedLocationsPublication/caminoSantiago/puntosInterseccionRiesgo/content.xml"
 
 runner = CliRunner()
 
 
 def handler(request: httpx.Request) -> httpx.Response:
     url = str(request.url)
+    if "etraffic.dgt.es" in url:
+        return httpx.Response(200, content=b"\xff\xd8jpeg", headers={"content-type": "image/jpeg"})
     if "distintivo-ambiental" in url:
         plate = request.url.params.get("matricula", "")
         if plate == "B1234AB":
@@ -45,6 +51,10 @@ def handler(request: httpx.Request) -> httpx.Response:
         VMS_CUR: fixture("vms_current.xml"),
         RADARES: fixture("radares.xml"),
         CARGADORES: fixture("cargadores.xml"),
+        SCT: fixture("incidencias.xml"),
+        GV: fixture("incidencias.xml"),
+        MOTOS: fixture("motos.xml"),
+        CAMINO: fixture("camino.xml"),
     }
     return static_handler(mapping)(request)
 
@@ -194,3 +204,182 @@ def test_sources_listing(tmp_path):
     payload = json.loads(result.stdout)
     assert payload["count"] >= 10
     assert any(source["key"] == "etiqueta" for source in payload["sources"])
+
+
+def test_fuente_todas(tmp_path):
+    result = invoke(
+        tmp_path, "incidencias", "--fuente", "todas", "--tipo", "obras", "--limit", "10"
+    )
+    payload = json.loads(result.stdout)
+    assert payload["count"] == 3
+    assert len(payload["sources"]) == 3
+    assert {item["source_key"] for item in payload["incidents"]} == {"dgt", "sct", "gv"}
+
+
+def test_doctor_table(tmp_path):
+    result = invoke(tmp_path, "doctor", "--format", "table")
+    assert result.exit_code == 0, result.stderr
+    assert "comprobaciones" in result.stdout
+
+
+def test_cerca(tmp_path):
+    result = invoke(
+        tmp_path,
+        "cerca",
+        "--lat",
+        "42.5",
+        "--lon",
+        "-8.5",
+        "--radio",
+        "3",
+        "--sin-cargadores",
+        "--format",
+        "table",
+    )
+    assert result.exit_code == 0, result.stderr
+    assert "Radio 3.0 km" in result.stdout
+
+
+def test_zbe_todas(tmp_path):
+    result = invoke(tmp_path, "zbe", "--todas", "--limit", "2", "--format", "table")
+    assert result.exit_code == 0, result.stderr
+    assert "reglas ZBE" in result.stdout
+
+
+def test_camaras_download(tmp_path):
+    directory = tmp_path / "cams"
+    result = invoke(
+        tmp_path, "camaras", "--carretera", "A-52", "--limit", "1", "--download", str(directory)
+    )
+    payload = json.loads(result.stdout)
+    assert payload["count"] == 1
+    assert (directory / "camara_102.jpg").is_file()
+
+    again = invoke(
+        tmp_path, "camaras", "--carretera", "A-52", "--limit", "1", "--download", str(directory)
+    )
+    assert json.loads(again.stdout)["skipped"]
+
+
+def test_cargadores_extra_filters(tmp_path):
+    result = invoke(tmp_path, "cargadores", "--operador", "ALGUPIBE")
+    assert json.loads(result.stdout)["count"] == 1
+    result = invoke(tmp_path, "cargadores", "--min-conectores", "1")
+    assert json.loads(result.stdout)["count"] == 2
+
+
+def test_table_fields(tmp_path):
+    result = invoke(
+        tmp_path,
+        "incidencias",
+        "--carretera",
+        "AP-9",
+        "--format",
+        "table",
+        "--fields",
+        "vía,km",
+    )
+    assert result.exit_code == 0, result.stderr
+    assert "provincia" not in result.stdout
+    assert "AP-9" in result.stdout
+
+
+def test_etiqueta_out_and_csv(tmp_path):
+    out = tmp_path / "out.csv"
+    result = invoke(
+        tmp_path,
+        "etiqueta",
+        "B1234AB",
+        "--format",
+        "csv",
+        "--out",
+        str(out),
+    )
+    assert result.exit_code == 0
+    assert "B1234AB" in out.read_text()
+
+
+def test_tramos_motos_and_camino(tmp_path):
+    motos = invoke(tmp_path, "tramos-motos", "--provincia", "pontevedra")
+    assert json.loads(motos.stdout)["count"] == 1
+    camino = invoke(tmp_path, "camino", "--tramo", "sarria")
+    assert json.loads(camino.stdout)["count"] == 1
+
+
+def test_zbe_geometry(tmp_path):
+    result = invoke(tmp_path, "zbe", "madrid", "--zona", "Centro", "--geometry")
+    payload = json.loads(result.stdout)
+    assert payload["zones"][0]["polygons"]
+
+
+def test_zbe_requires_city(tmp_path):
+    result = invoke(tmp_path, "zbe")
+    assert result.exit_code == 2
+    assert json.loads(result.stderr)["error"]["type"] == "usage"
+
+
+def test_puedo_entrar_errors(tmp_path):
+    result = invoke(tmp_path, "puedo-entrar")
+    assert result.exit_code == 2
+    result = invoke(tmp_path, "puedo-entrar", "--etiqueta", "B", "--ciudad", "madrid", "--lat", "40")
+    assert result.exit_code == 2
+    result = invoke(tmp_path, "puedo-entrar", "--ciudad", "madrid")
+    assert result.exit_code == 2
+    result = invoke(tmp_path, "puedo-entrar", "--etiqueta", "Z", "--ciudad", "madrid")
+    assert result.exit_code == 2
+
+
+def test_sources_check(tmp_path, monkeypatch):
+    from dgt.cli import sources as cli_sources
+
+    monkeypatch.setattr(
+        cli_sources,
+        "describe",
+        lambda: [
+            {
+                "key": "incidencias",
+                "name": "Incidencias",
+                "url": INCIDENCIAS,
+                "ttl_seconds": 60,
+                "format": "xml",
+            },
+            {
+                "key": "roto",
+                "name": "Roto",
+                "url": "https://example.test/roto",
+                "ttl_seconds": 60,
+                "format": "xml",
+            },
+        ],
+    )
+    result = invoke(tmp_path, "sources", "--check")
+    payload = json.loads(result.stdout)
+    assert payload["ok"] is False
+    assert payload["sources"][0]["ok"] is True
+    assert payload["sources"][1]["ok"] is False
+
+
+def test_camaras_download_error(tmp_path, monkeypatch):
+    from dgt import http
+
+    def failing(request):
+        if "etraffic" in str(request.url):
+            return httpx.Response(500, text="no", request=request)
+        return handler(request)
+
+    http.set_default_transport(httpx.MockTransport(failing))
+    result = invoke(
+        tmp_path, "camaras", "--carretera", "A-52", "--limit", "1", "--download", str(tmp_path / "c")
+    )
+    payload = json.loads(result.stdout)
+    assert payload["errors"]
+
+
+def test_mcp_without_sdk(tmp_path):
+    import importlib.util
+
+    if importlib.util.find_spec("mcp") is not None:
+        return
+    result = invoke(tmp_path, "mcp")
+    assert result.exit_code == 2
+    assert "MCP" in result.stderr

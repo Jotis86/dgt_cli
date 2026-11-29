@@ -14,6 +14,7 @@ from .errors import DgtError
 from .http import Fetcher
 from .normalize import clamp_limit
 from .providers import camaras, cargadores, etiqueta, incidencias, paneles, radares, ubicaciones
+from .providers import cerca as cerca_provider
 from .providers import viaje as viaje_provider
 from .providers import zbe as zbe_provider
 
@@ -243,6 +244,28 @@ def _build() -> Any:
             return {"chargers": selected, "count": len(selected), "source": source}
 
         return _safe(run)
+
+    @server.tool()
+    def dgt_cerca(
+        lat: float,
+        lon: float,
+        radio: float = 2.0,
+        tipo: str | None = None,
+        limit: int = 10,
+        incluir_cargadores: bool = False,
+    ) -> dict[str, Any]:
+        """Incidencias, cámaras, radares y (opcional) cargadores alrededor de un punto."""
+        return _safe(
+            lambda: cerca_provider.build(
+                _fetcher(),
+                lat=lat,
+                lon=lon,
+                radius_km=radio,
+                tipo=tipo,
+                limit=clamp_limit(limit, default=10),
+                include_chargers=incluir_cargadores,
+            )
+        )
 
     @server.tool()
     def dgt_viaje(ruta: list[str]) -> dict[str, Any]:

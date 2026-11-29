@@ -7,6 +7,7 @@ municipales: eso se marca como condición desconocida y se avisa en la respuesta
 
 from __future__ import annotations
 
+import concurrent.futures
 import re
 from datetime import datetime, time
 from typing import Any
@@ -14,7 +15,7 @@ from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
 
-from .. import geo, sources
+from .. import geo, holidays, sources
 from ..datex import (
     attr,
     children,
@@ -28,6 +29,7 @@ from ..datex import (
 from ..errors import NotFoundError, UsageError
 from ..http import Fetcher
 from ..normalize import humanize_slug, norm_text, resolve_city
+from . import zbe_overrides
 
 MADRID_TZ = ZoneInfo("Europe/Madrid")
 UNIVERSE = ["0", "ECO", "C", "B", "none"]
@@ -242,29 +244,105 @@ def fetch_city(
     available = slugs if slugs is not None else index(fetcher)
     slug = resolve_city(city, available)
     if slug is None:
-        raise NotFoundError(
-            f"no hay ZBE publicada para {city!r}",
-            extra={"city": city, "available_count": len(available)},
-        )
+        extra: dict[str, Any] = {"city": city, "available_count": len(available)}
+        note = zbe_overrides.UNAVAILABLE.get(city.strip().title())
+        if note:
+            extra["note"] = note
+        raise NotFoundError(f"no hay ZBE publicada para {city!r}", extra=extra)
     url = sources.zbe_city_url(slug)
     fetched = fetcher.get(url, source="zbe", ttl=sources.source("zbe_index").ttl)
     zones = parse(parse_xml(fetched.body, source=f"ZBE {slug}"))
+    zones = zbe_overrides.apply(slug, zones)
+    for zone in zones:
+        curated = zone.get("curated") or {}
+        zone["confidence"] = curated.get("confidence", "media")
+        zone["city_slug"] = slug
     return slug, zones, fetched.ref(f"ZBE {humanize_slug(slug)}")
 
 
 # ---------------------------------------------------------------------- evaluación
 
 
-def _day_matches(window: dict[str, Any], at: datetime, *, laborable_style: bool) -> bool:
+def all_cities(
+    fetcher: Fetcher, *, limit: int | None = None, workers: int = 3
+) -> dict[str, Any]:
+    slugs = index(fetcher)
+    selected = slugs[:limit] if limit else slugs
+    rows: list[dict[str, Any]] = []
+    cities: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+
+    def one(slug: str) -> dict[str, Any]:
+        try:
+            _, zones, source = fetch_city(fetcher, slug, slugs=slugs)
+        except Exception as error:  # noqa: BLE001
+            message = getattr(error, "message", type(error).__name__)
+            return {"slug": slug, "error": message}
+        summary = []
+        for zone in zones:
+            curated = zone.get("curated") or {}
+            allowed = curated.get("allowed_labels") or sorted(
+                {
+                    label
+                    for rule in zone.get("rules", [])
+                    for label in rule.get("allowed_labels", [])
+                },
+                key=_label_order,
+            )
+            banned = curated.get("banned_labels") or sorted(
+                {
+                    label
+                    for rule in zone.get("rules", [])
+                    for label in rule.get("banned_labels", [])
+                },
+                key=_label_order,
+            )
+            entry = {
+                "name": zone.get("name"),
+                "allowed_labels": allowed,
+                "banned_labels": banned,
+                "confidence": zone.get("confidence"),
+                "url": zone.get("url"),
+            }
+            summary.append(entry)
+            rows.append(
+                {
+                    "city": humanize_slug(slug),
+                    "zone": zone.get("name"),
+                    "allowed": ", ".join(allowed) or "—",
+                    "banned": ", ".join(banned) or "—",
+                    "confidence": zone.get("confidence"),
+                }
+            )
+        return {"slug": slug, "city": humanize_slug(slug), "zones": summary, "source": source}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(workers, 4))) as pool:
+        for result in pool.map(one, selected):
+            if "error" in result:
+                errors.append(result)
+            else:
+                cities.append(result)
+    return {
+        "cities": cities,
+        "rows": rows,
+        "errors": errors,
+        "count": len(cities),
+        "error_count": len(errors),
+    }
+
+
+def _day_matches(
+    window: dict[str, Any], at: datetime, *, laborable_style: bool, holiday: bool
+) -> bool:
     day = window.get("day")
     if day in (None, "", "todos"):
         return True
     day = str(day).replace("-", "")
     if laborable_style:
         if "F" in day:
-            return at.weekday() >= 5
+            return at.weekday() >= 5 or holiday
         if "L" in day:
-            return at.weekday() < 5
+            return at.weekday() < 5 and not holiday
         return WEEKDAYS[at.weekday()] in day
     return WEEKDAYS[at.weekday()] in day
 
@@ -281,7 +359,9 @@ def _time_matches(window: dict[str, Any], at: datetime) -> bool:
     return current >= start or current <= end
 
 
-def rule_applies(rule: dict[str, Any], at: datetime) -> bool:
+def rule_applies(rule: dict[str, Any], at: datetime, *, holiday: bool = False) -> bool:
+    if holiday and rule.get("excludes_public_holidays"):
+        return False
     for key, after in (("valid_from", True), ("valid_to", False)):
         raw = rule.get(key)
         if not raw:
@@ -305,7 +385,7 @@ def rule_applies(rule: dict[str, Any], at: datetime) -> bool:
         tokens & {"L", "S", "D", "F"}
     )
     return any(
-        _day_matches(window, at, laborable_style=laborable_style)
+        _day_matches(window, at, laborable_style=laborable_style, holiday=holiday)
         and _time_matches(window, at)
         for window in windows
     )
@@ -314,20 +394,27 @@ def rule_applies(rule: dict[str, Any], at: datetime) -> bool:
 def _warnings(zone: dict[str, Any]) -> list[str]:
     warnings = []
     rules = zone.get("rules", [])
-    if any(rule.get("excludes_public_holidays") for rule in rules):
-        warnings.append("excluye festivos según DATEX; no se valida el calendario local")
     if any(
         any(str(window.get("day")) == "F" for window in (rule.get("schedule") or []))
         for rule in rules
     ):
         warnings.append(
-            "F se interpreta como sábados, domingos y festivos; no se valida el calendario local"
+            "F se interpreta como sábados, domingos y festivos con el calendario nacional/local"
         )
-    if any(rule.get("label_inference") == "heuristic" for rule in rules):
+    curated = zone.get("curated") or {}
+    if curated.get("note"):
+        warnings.append(curated["note"])
+    if curated.get("confidence") not in (None, "alta"):
+        warnings.append(
+            f"confianza {curated.get('confidence')}: el DATEX no permite una respuesta concluyente"
+        )
+    if not curated and any(rule.get("label_inference") == "heuristic" for rule in rules):
         warnings.append(
             "La lista de etiquetas se ha interpretado con una heurística: el NAP usa negate "
             "de forma inconsistente entre ayuntamientos"
         )
+    if not holidays.LOCAL.get(holidays.city_key(zone.get("city_slug")) or "", set()):
+        warnings.append("festivos: solo se validan los nacionales")
     return warnings
 
 
@@ -337,55 +424,81 @@ def evaluate_zone(
     at: datetime,
     *,
     inside: bool | None = None,
+    holiday: bool = False,
 ) -> dict[str, Any]:
-    verdicts = []
-    reasons = []
+    curated = zone.get("curated") or {}
+    curated_allowed = set(curated.get("allowed_labels") or [])
+    curated_banned = set(curated.get("banned_labels") or [])
     unknown = bool(zone.get("unknown_conditions"))
-    for rule in zone.get("rules", []):
-        if not rule_applies(rule, at):
-            continue
-        allowed = set(rule.get("allowed_labels") or [])
-        banned = set(rule.get("banned_labels") or [])
-        if not allowed and not banned:
-            unknown = True
-            continue
-        if label in banned:
-            verdicts.append(False)
-            reasons.append(
+    verdicts: list[bool] = []
+    reasons: list[str] = []
+
+    if curated_allowed or curated_banned:
+        active = any(
+            rule_applies(rule, at, holiday=holiday) for rule in zone.get("rules", [])
+        )
+        if not active:
+            can_enter: bool | None = True
+            reason = "fuera del horario restringido"
+        elif label in curated_banned:
+            can_enter = False
+            reason = (
                 f"la etiqueta {label.upper() if label != 'none' else 'sin distintivo'} "
-                "está prohibida en la regla publicada"
+                "está prohibida en la ficha curada"
             )
-        elif label in allowed:
-            verdicts.append(True)
+        elif label in curated_allowed:
+            can_enter = True
+            reason = "permitido en la ficha curada"
         else:
-            unknown = True
-
-    if False in verdicts:
-        can_enter: bool | None = False
-        reason = reasons[0] if reasons else "prohibido por la regla publicada"
-    elif verdicts and all(verdicts):
-        can_enter = True
-        reason = "permitido por la regla publicada"
-    elif unknown:
-        can_enter = None
-        reason = "la regla publicada no permite decidirlo (hay condiciones no interpretables)"
+            can_enter = None
+            reason = "la ficha curada no cubre esta etiqueta"
     else:
-        can_enter = True
-        reason = "fuera del horario restringido"
+        for rule in zone.get("rules", []):
+            if not rule_applies(rule, at, holiday=holiday):
+                continue
+            allowed = set(rule.get("allowed_labels") or [])
+            banned = set(rule.get("banned_labels") or [])
+            if not allowed and not banned:
+                unknown = True
+                continue
+            if label in banned:
+                verdicts.append(False)
+                reasons.append(
+                    f"la etiqueta {label.upper() if label != 'none' else 'sin distintivo'} "
+                    "está prohibida en la regla publicada"
+                )
+            elif label in allowed:
+                verdicts.append(True)
+            else:
+                unknown = True
 
+        if False in verdicts:
+            can_enter = False
+            reason = reasons[0] if reasons else "prohibido por la regla publicada"
+        elif verdicts and all(verdicts):
+            can_enter = True
+            reason = "permitido por la regla publicada"
+        elif unknown:
+            can_enter = None
+            reason = "la regla publicada no permite decidirlo (hay condiciones no interpretables)"
+        else:
+            can_enter = True
+            reason = "fuera del horario restringido"
+
+    allowed = curated_allowed or {
+        item for rule in zone.get("rules", []) for item in rule.get("allowed_labels", [])
+    }
+    banned = curated_banned or {
+        item for rule in zone.get("rules", []) for item in rule.get("banned_labels", [])
+    }
     return {
         "can_enter": can_enter,
         "reason": reason,
-        "allowed_labels": sorted(
-            {label for rule in zone.get("rules", []) for label in rule.get("allowed_labels", [])},
-            key=_label_order,
-        ),
-        "banned_labels": sorted(
-            {label for rule in zone.get("rules", []) for label in rule.get("banned_labels", [])},
-            key=_label_order,
-        ),
+        "allowed_labels": sorted(allowed, key=_label_order),
+        "banned_labels": sorted(banned, key=_label_order),
         "unknown_conditions": unknown,
         "inside": inside,
+        "confidence": curated.get("confidence", "media"),
         "warnings": _warnings(zone),
     }
 
@@ -461,6 +574,7 @@ def can_enter(
                 extra={"city": city},
             )
 
+    holiday = holidays.is_holiday(when.date(), slug)
     evaluated = []
     for zone in zones:
         inside = None
@@ -468,7 +582,9 @@ def can_enter(
             inside = geo.point_in_polygons(latitude, longitude, zone.get("polygons") or [])
             if not inside:
                 continue
-        verdict = evaluate_zone(zone, vehicle["label"], when, inside=inside)
+        verdict = evaluate_zone(
+            zone, vehicle["label"], when, inside=inside, holiday=holiday
+        )
         evaluated.append(
             {
                 "id": zone.get("id"),
@@ -478,6 +594,7 @@ def can_enter(
                 "updated_at": zone.get("updated_at"),
                 "polygon_count": len(zone.get("polygons") or []),
                 "bbox": geo.bbox(zone.get("polygons") or []),
+                "curated": zone.get("curated"),
                 **verdict,
             }
         )
@@ -502,6 +619,8 @@ def can_enter(
         "can_enter": value,
         "inside_zbe": inside_any,
         "zones": evaluated,
+        "holiday": holiday,
+        "holiday_coverage": holidays.coverage(slug),
         "unknown_conditions": any(zone["unknown_conditions"] for zone in evaluated),
         "disclaimer": (
             "Calculado con las reglas publicadas en DATEX. No incluye permisos de residentes, "

@@ -84,3 +84,73 @@ def test_download_streams_to_cache(tmp_path):
     assert b"energyInfrastructureSite" in fetched.path.read_bytes()
     again = fetcher.download("https://example.test/big.xml", source="big", ttl=60)
     assert again.cached is True
+
+
+def test_download_binary(tmp_path):
+    def handler(request):
+        return httpx.Response(200, content=b"\xff\xd8\xff\xe0jpeg", request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "cache"), transport=httpx.MockTransport(handler), pacing=0)
+    target = tmp_path / "cam.jpg"
+    size = fetcher.download_binary("https://example.test/cam.jpg", target)
+    assert target.read_bytes() == b"\xff\xd8\xff\xe0jpeg"
+    assert size == len(b"\xff\xd8\xff\xe0jpeg")
+
+
+def test_download_binary_error(tmp_path):
+    def handler(request):
+        return httpx.Response(404, text="no", request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "cache"), transport=httpx.MockTransport(handler), pacing=0)
+    with pytest.raises(UpstreamError):
+        fetcher.download_binary("https://example.test/cam.jpg", tmp_path / "cam.jpg")
+    assert not (tmp_path / "cam.jpg").exists()
+
+
+def test_get_404_and_empty(tmp_path):
+    def not_found(request):
+        return httpx.Response(404, text="no", request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "a"), transport=httpx.MockTransport(not_found), pacing=0)
+    from dgt.errors import ApiChangedError
+
+    with pytest.raises(ApiChangedError):
+        fetcher.get("https://example.test/x", source="x", ttl=60)
+
+    def empty(request):
+        return httpx.Response(200, content=b"", request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "b"), transport=httpx.MockTransport(empty), pacing=0)
+    with pytest.raises(BlockedError):
+        fetcher.get("https://example.test/x", source="x", ttl=60)
+
+
+def test_get_timeout_retries(tmp_path):
+    calls = {"n": 0}
+
+    def handler(request):
+        calls["n"] += 1
+        raise httpx.ConnectTimeout("timeout", request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "cache"), transport=httpx.MockTransport(handler), pacing=0)
+    with pytest.raises(UpstreamError):
+        fetcher.get("https://example.test/x", source="x", ttl=60, retries=2)
+    assert calls["n"] == 3
+
+
+def test_download_500_raises(tmp_path):
+    def handler(request):
+        return httpx.Response(500, text="down", request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "cache"), transport=httpx.MockTransport(handler), pacing=0)
+    with pytest.raises(UpstreamError):
+        fetcher.download("https://example.test/big.xml", source="big", ttl=60)
+
+
+def test_download_binary_empty_raises(tmp_path):
+    def handler(request):
+        return httpx.Response(200, content=b"", request=request)
+
+    fetcher = Fetcher(Cache(tmp_path / "cache"), transport=httpx.MockTransport(handler), pacing=0)
+    with pytest.raises(UpstreamError):
+        fetcher.download_binary("https://example.test/cam.jpg", tmp_path / "cam.jpg")

@@ -23,6 +23,7 @@ def handler():
             MADRID: fixture("zbe_madrid.xml"),
             BARCELONA: fixture("zbe_barcelona.xml"),
             INDEX: fixture("zbe_index.html"),
+            "distintivo-ambiental": fixture("etiqueta_b.html"),
         }
     )
 
@@ -137,3 +138,24 @@ def test_zone_filter_and_unknown_city(tmp_path):
 def test_invalid_label():
     with pytest.raises(UsageError):
         zbe.normalize_label("Z")
+
+
+def test_can_enter_with_plate_looks_up_label(tmp_path):
+    fetcher = make_fetcher(tmp_path, handler())
+    result = zbe.can_enter(fetcher, plate="B1234AB", city="Madrid", at=MONDAY)
+    assert result["vehicle"]["label"] == "B"
+    assert result["answer"] == "depende"
+
+
+def test_zone_filter_no_match_raises(tmp_path):
+    fetcher = make_fetcher(tmp_path, handler())
+    with pytest.raises(NotFoundError):
+        zbe.can_enter(
+            fetcher, plate=None, city="Madrid", label="B", at=MONDAY, zone_filter="NoExiste"
+        )
+
+
+def test_invalid_manual_label(tmp_path):
+    fetcher = make_fetcher(tmp_path, handler())
+    with pytest.raises(UsageError):
+        zbe.can_enter(fetcher, plate=None, city="Madrid", label="Z", at=MONDAY)
