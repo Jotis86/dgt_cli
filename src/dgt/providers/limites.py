@@ -126,3 +126,18 @@ def filter_items(
         )
     )
     return result
+
+
+def empty_note(
+    items: list[dict[str, Any]], selected: list[dict[str, Any]], carretera: str | None
+) -> str | None:
+    """Aviso para que una lista vacía no se lea como «esta vía no tiene límite»."""
+    if selected or not carretera:
+        return None
+    road = normalize_road(carretera)
+    if any(normalize_road(item.get("road") or "") == road for item in items):
+        return f"No hay tramos de {road} con esos filtros."
+    return (
+        f"El fichero de la DGT no incluye límites de {road}. "
+        "No significa que la vía no tenga límite de velocidad."
+    )

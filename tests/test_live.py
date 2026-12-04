@@ -70,7 +70,11 @@ def test_etiqueta_live(fetcher):
     assert payload["found"] is True
     assert payload["label"] in (None, "0", "ECO", "C", "B")
 
-    labeled = etiqueta.fetch(fetcher, "9999ZZZ")
+    # Una matrícula real con distintivo: no se guarda en el repositorio.
+    plate = os.environ.get("DGT_LIVE_PLATE")
+    if not plate:
+        return
+    labeled = etiqueta.fetch(fetcher, plate)
     assert labeled["found"] is True
     assert labeled["label"] in ("0", "ECO", "C", "B")
 

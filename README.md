@@ -1,15 +1,55 @@
 # dgt-cli
 
-CLI en JSON para consultar **datos públicos de la DGT** sin Cl@ve: etiqueta ambiental,
-incidencias en tiempo real, cámaras, paneles luminosos, radares, ZBE y puntos de recarga.
+Pregúntale a tu asistente de IA por el tráfico en España y que responda con **datos reales de la DGT**.
+
+*An MCP server and JSON CLI for Spanish traffic data: incidents, low-emission zones and routes. No API key needed.*
+
+> **Tú:** ¿Cómo está la AP-9?
+>
+> **Claude:** Hay dos vehículos parados: uno en el km 12, en Cambre, y otro en el km 72, en Santiago. También hay carriles cortados por obras en los km 128,8 y 129,6, en Pontevedra.
+
+> **Tú:** ¿Puedo entrar en Madrid con etiqueta B?
+>
+> **Claude:** En la ciudad sí, pero no en el Distrito Centro. Es orientativo: no tiene en cuenta permisos de residentes ni excepciones, así que compruébalo en la web del ayuntamiento.
+
+<sub>Datos consultados el 4 de diciembre de 2026 con `dgt_viaje` y `dgt_puedo_entrar`.</sub>
+
+## Para qué sirve
+
+- **Antes de salir:** accidentes, obras, vehículos parados y radares de tu ruta.
+- **Antes de entrar en una ciudad:** si tu etiqueta ambiental te lo permite.
+- **En ruta:** cámaras, paneles luminosos y puntos de recarga cercanos.
 
 Todo sale de fuentes abiertas: la Sede Electrónica de la DGT y el Punto de Acceso Nacional
-(NAP, `nap.dgt.es`, DATEX II). No hay login, ni tokens, ni datos personales.
+(NAP). No hay login, claves ni Cl@ve, y solo se leen datos.
 
-> Proyecto no oficial. No está afiliado a la DGT. Los datos son de la DGT y del NAP; revisa su
-> licencia y aviso legal antes de redistribuirlos.
+> Proyecto no oficial, sin relación con la DGT. Revisa la licencia y el aviso legal de los datos
+> antes de redistribuirlos.
 
-## Qué puedes hacer
+## Instalación
+
+Necesitas [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'
+dgt doctor
+```
+
+Para usarlo con Claude Code:
+
+```bash
+claude mcp add dgt -- dgt mcp
+```
+
+La configuración de otros asistentes está en [`docs/mcp.md`](docs/mcp.md). También puedes usarlo sin
+IA, desde la terminal:
+
+```bash
+dgt viaje --ruta AP-9,A-52
+dgt puedo-entrar --etiqueta B --ciudad madrid
+```
+
+## Todos los comandos
 
 | Comando | Qué devuelve |
 | --- | --- |
@@ -35,34 +75,6 @@ Todo sale de fuentes abiertas: la Sede Electrónica de la DGT y el Punto de Acce
 | `dgt doctor` | Comprueba instalación, cache y fuentes |
 | `dgt sources --check` | Estado de todas las fuentes |
 | `dgt mcp` | Servidor MCP para agentes (extra `[mcp]`) |
-
-## Instalación
-
-Con [uv](https://docs.astral.sh/uv/), desde PyPI:
-
-```bash
-uv tool install dgt-cli
-dgt --version
-```
-
-Desde el repositorio, sin scripts, para tener `dgt` en la terminal:
-
-```bash
-git clone https://github.com/Jotis86/dgt_cli.git
-cd dgt_cli
-uv tool install .
-which dgt          # ~/.local/bin/dgt
-dgt --version
-dgt doctor
-```
-
-Para actualizar tras cambiar el código:
-
-```bash
-uv tool install --force .
-```
-
-`scripts/run.sh` sigue existiendo solo para desarrollo y CI. No hace falta para usar el CLI.
 
 Autocompletado opcional:
 
@@ -211,8 +223,8 @@ dgt limites --carretera A-1 --incluir-eliminados
 ```
 
 El NAP publica un fichero TN-ITS con acciones `Add`, `Modify` y `Remove`. Por defecto se excluyen
-los `Remove`; usa `--incluir-eliminados` para verlos. Las posiciones son metros desde el origen de
-la vía y el fichero no trae provincia ni coordenadas WGS84.
+los `Remove`; usa `--incluir-eliminados` para verlos. Si la vía no está en el fichero, la respuesta lo
+avisa en `note`. Las posiciones son metros desde el origen de la vía y el fichero no trae provincia ni coordenadas WGS84.
 
 ### Cargadores
 
@@ -286,7 +298,7 @@ festivos nacionales, autonómicos y locales; cada zona expone `holiday_coverage`
 Cualquier consulta con coordenadas puede salir como `FeatureCollection`:
 
 ```bash
-dgt cerca --lat 43.36 --lon -8.40 --radio 5 --format geojson > vigo.geojson
+dgt cerca --lat 43.36 --lon -8.40 --radio 5 --format geojson > coruna.geojson
 dgt viaje --ruta AP-9,A-52 --format geojson > ruta.geojson
 dgt incidencias --carretera AP-9 --format geojson > ap9.geojson
 dgt zbe madrid --geometry --format geojson > zbe-madrid.geojson
@@ -303,7 +315,8 @@ dgt watch --carretera AP-9 --tramo vigo --interval 300 --notify
 ```
 
 `viaje` descarga cada feed una sola vez y agrupa por carretera: incidencias, obras, V16, grúas,
-radares, cámaras y paneles.
+radares, cámaras y paneles. La herramienta MCP `dgt_viaje` devuelve un resumen corto, para no llenar
+el contexto del asistente.
 
 `watch` emite **NDJSON** (una línea JSON por evento) solo con lo nuevo o cambiado. Guarda el
 estado en `~/.cache/dgt-cli/watch/`. `--notify` usa notificaciones de macOS; `--webhook` hace un
@@ -360,7 +373,7 @@ curl -fsSL https://raw.githubusercontent.com/Jotis86/dgt_cli/main/skills/dgt/SKI
 MCP (stdio):
 
 ```bash
-uv tool install 'dgt-cli[mcp]'
+uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'
 dgt mcp
 ```
 
@@ -392,9 +405,8 @@ Ejemplo para Claude Desktop:
 - **Parkings municipales**: la API de DGT 3.0 (`cmobility30.es`) no respondió en las pruebas. No
   se incluye.
 - **ZBE**: reglas parciales y `negate` inconsistente entre ayuntamientos; ver aviso arriba.
-- **Cataluña y País Vasco**: sus feeds existen en el NAP (`sct`, `gv`) y aparecen en `dgt sources`, pero
-  `dgt incidencias` usa por defecto el feed de la DGT. La integración queda para una fase
-  posterior.
+- **Cataluña y País Vasco**: publican sus incidencias aparte. `dgt incidencias` usa el feed de la DGT
+  por defecto; añade `--fuente todas` para incluirlas. `dgt viaje` solo consulta el de la DGT.
 - **Fichero masivo de etiquetas**: la sede lo ofrece a través de un portal JSF sin URL estable;
   el lote se resuelve con consultas individuales y pacing.
 
@@ -405,6 +417,7 @@ Ejemplo para Claude Desktop:
 ./scripts/check.sh
 uv run --no-sync pytest
 DGT_LIVE=1 uv run --no-sync pytest -m live
+# con DGT_LIVE_PLATE=<matrícula> comprueba también un vehículo con distintivo
 ```
 
 Tests offline con fixtures recortados; `mypy` sobre `src/dgt` y cobertura mínima del 85 %. Los

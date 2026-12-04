@@ -1,6 +1,6 @@
 """Servidor MCP (stdio) que expone los comandos como herramientas read-only.
 
-Requiere el extra opcional: `uv tool install 'dgt-cli[mcp]'`.
+Requiere el extra opcional `mcp` (ver `config.MCP_INSTALL`).
 """
 
 from __future__ import annotations
@@ -270,7 +270,15 @@ def _build() -> Any:
                 sentido=sentido,
                 include_removed=incluir_eliminados,
             )
-            return {"segments": selected, "count": len(selected), "source": source}
+            payload: dict[str, Any] = {
+                "segments": selected,
+                "count": len(selected),
+                "source": source,
+            }
+            note = limites.empty_note(items, selected, carretera)
+            if note:
+                payload["note"] = note
+            return payload
 
         return _safe(run)
 
@@ -297,9 +305,16 @@ def _build() -> Any:
         )
 
     @server.tool()
-    def dgt_viaje(ruta: list[str]) -> dict[str, Any]:
-        """Incidencias, obras, V16, grúas, radares, cámaras y paneles de una ruta."""
-        return _safe(lambda: viaje_provider.build(_fetcher(), ruta))
+    def dgt_viaje(ruta: list[str], limit: int = 5) -> dict[str, Any]:
+        """Resumen de una ruta: totales y lo más importante de cada carretera.
+
+        `ruta` es una lista de carreteras, por ejemplo ["AP-9", "A-52"].
+        """
+        return _safe(
+            lambda: viaje_provider.brief(
+                viaje_provider.build(_fetcher(), ruta), limit=clamp_limit(limit, default=5)
+            )
+        )
 
     return server
 
@@ -316,7 +331,7 @@ def main() -> None:
         run_server()
     except ImportError:
         print(
-            "falta el SDK de MCP: instala con `uv tool install 'dgt-cli[mcp]'`",
+            f"falta el SDK de MCP: instala con `{config.MCP_INSTALL}`",
             file=sys.stderr,
         )
         raise SystemExit(2) from None

@@ -4,7 +4,7 @@ from typing import Annotated
 
 import typer
 
-from .. import doctor, sources, views
+from .. import config, doctor, sources, views
 from ..errors import DgtError, UsageError
 from ..output import render
 from ..runtime import emit, fail, state_of
@@ -144,7 +144,7 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
         except ImportError:
             fail(
                 UsageError(
-                    "falta el SDK de MCP: instala con `uv tool install 'dgt-cli[mcp]'`"
+                    f"falta el SDK de MCP: instala con `{config.MCP_INSTALL}`"
                 )
             )
 

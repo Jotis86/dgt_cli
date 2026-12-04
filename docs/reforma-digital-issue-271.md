@@ -49,7 +49,7 @@ Todas devuelven JSON y fallan con `{"error": {...}}` sin lanzar excepciones.
 ## Instalación
 
 ```bash
-uv tool install 'dgt-cli[mcp]'
+uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'
 dgt mcp
 ```
 

@@ -175,6 +175,9 @@ def register(app: typer.Typer) -> None:
             }
             if carretera:
                 payload["road"] = normalize_road(carretera)
+            note = limites.empty_note(items, selected, carretera)
+            if note:
+                payload["note"] = note
             return payload
 
         emit(operation, state, output_format, fields)

@@ -88,3 +88,51 @@ def build(fetcher: Fetcher, route: Iterable[str]) -> dict[str, Any]:
             radars_source,
         ],
     }
+
+
+# De lo que más puede afectar a un viaje a lo que menos.
+_PRIORITY = ("accidente", "restriccion", "retencion", "meteorologia", "obstaculo", "obras", "otro")
+_INCIDENT_FIELDS = ("category", "management", "km", "municipality", "direction", "description", "started_at")
+
+
+def _pick(item: dict[str, Any], fields: Iterable[str]) -> dict[str, Any]:
+    return {key: item[key] for key in fields if item.get(key) not in (None, "", [])}
+
+
+def _rank(item: dict[str, Any]) -> int:
+    category = item.get("category")
+    return _PRIORITY.index(category) if category in _PRIORITY else len(_PRIORITY)
+
+
+def brief(payload: dict[str, Any], *, limit: int = 5) -> dict[str, Any]:
+    """Resumen de `build` que cabe en el contexto de un agente.
+
+    Ordena las incidencias por importancia, recorta cada lista a `limit` e indica en `omitted`
+    cuántos elementos se han quedado fuera.
+    """
+    roads: dict[str, Any] = {}
+    for road, data in payload["roads"].items():
+        panels = []
+        for panel in data["panels"]:
+            text = " / ".join(m["text"] for m in panel.get("messages") or [] if m.get("text"))
+            if text:
+                panels.append({**_pick(panel, ("km", "road_destination")), "text": text})
+        lists = {
+            "incidents": [_pick(i, _INCIDENT_FIELDS) for i in sorted(data["incidents"], key=_rank)],
+            "v16": [_pick(i, ("km", "municipality", "direction", "started_at")) for i in data["v16"]],
+            "radars": [_pick(i, ("kind", "km", "direction")) for i in data["radars"]],
+            "panels": panels,
+        }
+        entry: dict[str, Any] = {name: items[:limit] for name, items in lists.items()}
+        entry["omitted"] = {
+            name: len(items) - limit for name, items in lists.items() if len(items) > limit
+        }
+        roads[road] = entry
+    return {
+        "route": payload["route"],
+        "summary": payload["summary"],
+        "roads": roads,
+        "sources": [_pick(s, ("name", "fetched_at", "stale")) for s in payload["sources"]],
+        "hint": "Para ver más, usa dgt_incidencias, dgt_radares, dgt_paneles o dgt_camaras "
+        "con la carretera.",
+    }

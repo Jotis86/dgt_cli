@@ -54,3 +54,7 @@ def etiqueta_url() -> str:
 
 def nap(path: str) -> str:
     return NAP_BASE_URL + "/" + path.lstrip("/")
+
+MCP_INSTALL = (
+    "uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'"
+)

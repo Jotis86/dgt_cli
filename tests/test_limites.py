@@ -39,3 +39,11 @@ def test_fetch(tmp_path):
     items, source = limites.fetch(fetcher)
     assert len(items) == 4
     assert source["url"] == URL
+
+
+def test_empty_note_explains_missing_roads():
+    items = parsed()
+    assert limites.empty_note(items, limites.filter_items(items, carretera="A1"), "A1") is None
+    assert "no incluye límites de A-52" in (limites.empty_note(items, [], "A52") or "")
+    assert "con esos filtros" in (limites.empty_note(items, [], "A1") or "")
+    assert limites.empty_note(items, [], None) is None

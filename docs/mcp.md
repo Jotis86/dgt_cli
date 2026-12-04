@@ -3,7 +3,7 @@
 `dgt mcp` arranca un servidor MCP por stdio con herramientas de solo lectura. Instala el extra:
 
 ```bash
-uv tool install 'dgt-cli[mcp]'
+uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'
 ```
 
 Configuración para Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`):
@@ -39,7 +39,7 @@ Para otros clientes, el comando es `dgt mcp` y el transporte es stdio.
 | `dgt_cargadores(cerca?, potencia?, conector?, limit?)` | `dgt cargadores` |
 | `dgt_limites(carretera?, sentido?, incluir_eliminados?)` | `dgt limites` |
 | `dgt_cerca(lat, lon, radio?, tipo?, limit?, incluir_cargadores?)` | `dgt cerca` |
-| `dgt_viaje(ruta)` | `dgt viaje` |
+| `dgt_viaje(ruta, limit?)` | `dgt viaje`, resumido |
 
 Todas devuelven un objeto JSON. Si la fuente falla, devuelven `{"error": {...}}` en lugar de
 lanzar una excepción, para que el agente pueda explicar el fallo.
