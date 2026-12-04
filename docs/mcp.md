@@ -3,7 +3,7 @@
 `dgt mcp` arranca un servidor MCP por stdio con herramientas de solo lectura. Instala el extra:
 
 ```bash
-uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'
+uv tool install 'dgt-cli[mcp]'
 ```
 
 Configuración para Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`):

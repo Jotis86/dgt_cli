@@ -31,7 +31,7 @@ Todo sale de fuentes abiertas: la Sede Electrónica de la DGT y el Punto de Acce
 Necesitas [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'
+uv tool install 'dgt-cli[mcp]'
 dgt doctor
 ```
 
@@ -41,7 +41,7 @@ Para usarlo con Claude Code:
 claude mcp add dgt -- dgt mcp
 ```
 
-La configuración de otros asistentes está en [`docs/mcp.md`](docs/mcp.md). También puedes usarlo sin
+La configuración de otros asistentes está en [`docs/mcp.md`](https://github.com/Jotis86/dgt_cli/blob/main/docs/mcp.md). También puedes usarlo sin
 IA, desde la terminal:
 
 ```bash
@@ -291,7 +291,7 @@ Además hay **fichas curadas** para Madrid, Barcelona, Valencia, Bilbao y Sevill
 `confidence`, `note`, `reviewed_at` y URL oficial. Zaragoza no publica ZBE en el NAP: el comando
 lo dice en vez de inventar una regla. Los horarios `L`/`F` se evalúan con un calendario de
 festivos nacionales, autonómicos y locales; cada zona expone `holiday_coverage` y
-`confidence_reason`. Metodología completa: [`docs/zbe.md`](docs/zbe.md).
+`confidence_reason`. Metodología completa: [`docs/zbe.md`](https://github.com/Jotis86/dgt_cli/blob/main/docs/zbe.md).
 
 ### Mapas GeoJSON
 
@@ -360,7 +360,7 @@ Devuelve incidencias, cámaras, radares y cargadores con `distance_km`, ordenado
 ## Agentes y MCP
 
 El CLI está pensado para que un agente lo ejecute y lea JSON. La skill de
-[`skills/dgt/SKILL.md`](skills/dgt/SKILL.md) explica comandos, límites y recetas.
+[`skills/dgt/SKILL.md`](https://github.com/Jotis86/dgt_cli/blob/main/skills/dgt/SKILL.md) explica comandos, límites y recetas.
 
 Instalación para Claude Code:
 
@@ -373,11 +373,11 @@ curl -fsSL https://raw.githubusercontent.com/Jotis86/dgt_cli/main/skills/dgt/SKI
 MCP (stdio):
 
 ```bash
-uv tool install 'dgt-cli[mcp] @ git+https://github.com/Jotis86/dgt_cli'
+uv tool install 'dgt-cli[mcp]'
 dgt mcp
 ```
 
-Detalles y configuración de clientes: [`docs/mcp.md`](docs/mcp.md).
+Detalles y configuración de clientes: [`docs/mcp.md`](https://github.com/Jotis86/dgt_cli/blob/main/docs/mcp.md).
 
 Herramientas: `dgt_etiqueta`, `dgt_incidencias`, `dgt_v16`, `dgt_asistencia`, `dgt_camaras`,
 `dgt_paneles`, `dgt_radares`, `dgt_tramos_motos`, `dgt_camino`, `dgt_zbe`, `dgt_puedo_entrar`,
