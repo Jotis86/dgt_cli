@@ -35,6 +35,12 @@ uv tool install 'dgt-cli[mcp]'
 dgt doctor
 ```
 
+Con Homebrew, si solo quieres la terminal (no incluye el servidor MCP):
+
+```bash
+brew install Jotis86/tap/dgt
+```
+
 Para usarlo con Claude Code:
 
 ```bash
